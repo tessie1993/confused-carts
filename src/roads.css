@@ -1,12 +1,11 @@
 /* the road screen: cups, the roads of one cup, and the side column */
 .road .bd .rmain{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6u}
 .road .cups{display:flex;gap:6u;flex:none}
-.road .cups .cup{flex:0 0 46u;height:44u;display:flex;align-items:center;justify-content:center;gap:7u;border-radius:11u;background:linear-gradient(180deg,#5a4f9c,#2c2360);box-shadow:0 0 0 1.6u #c98a2a,0 3u 6u rgba(18,8,34,.4);color:var(--cream);padding:0 6u;min-width:0}
-.road .cups .cup .K{font-size:13u;white-space:nowrap}.road .cups .cup .K:not(.sh),.road .cups .cup.sel .K.sh{display:none}
-.road .cups .cup .D{display:none;font-size:13u;line-height:1.08}
-.road .cups .cup.sel{flex:1 1 auto;background:linear-gradient(180deg,#f0654a,#b52a24);box-shadow:0 0 0 2.2u #fff3cf,0 3u 6u rgba(18,8,34,.4)}
-.road .cups .cup.sel .D{display:block}
-.road .cups .cup.sel .K:not(.sh){display:inline;color:var(--gold)}
+.road .cups .cup{flex:1 1 0;height:52u;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2u;border-radius:11u;background:linear-gradient(180deg,#5a4f9c,#2c2360);box-shadow:0 0 0 1.6u #c98a2a,0 3u 6u rgba(18,8,34,.4);color:var(--cream);padding:0 3u;min-width:0;text-align:center}
+.road .cups .cup .K{font-size:10u;line-height:1;white-space:nowrap;opacity:.75}
+.road .cups .cup .D{font-size:11u;line-height:1.08}
+.road .cups .cup.sel{flex-grow:1.25;background:linear-gradient(180deg,#f0654a,#b52a24);box-shadow:0 0 0 2.2u #fff3cf,0 3u 6u rgba(18,8,34,.4)}
+.road .cups .cup.sel .K{color:var(--gold);opacity:1}
 .cc:not(.touch) .road .cup.foc{outline:3u solid #fff;outline-offset:2u}
 .road .bd .posters{flex:1 1 0;min-height:0;justify-content:center}
 .road .bd .po{margin:5u 0 4u;max-width:200u}
@@ -33,14 +32,16 @@
 .road .bd .sky button{height:44u}
 .road .rows .row{height:44u}
 .road .go{display:flex;gap:8u}
-.road .go .btn{flex:1 1 0;min-width:0;padding:0 6u;font-size:15u}
-.road .go .btn.dice{flex:0 1 44%;font-size:12.500u;white-space:normal;text-align:center;line-height:1.1}
+.road .go .btn{flex:1 1 0;min-width:0;padding:0 4u;gap:5u;font-size:13.500u}.road .go .btn .K{font-size:13u}
+.road .go .btn.dice{flex:0 1 38%;font-size:11.500u;white-space:normal;text-align:center;line-height:1.1}
+.cc:not(.por) .road .po .dio{inset:2u 3u 10u}.cc:not(.por) .road .po.sel .dio{transform:none}
 .road.picker .bd .po{max-width:220u}
 .road .hd .mn{font-size:13u}
 .res .pl .rb{font-size:11u;line-height:1.3;text-align:center;margin-top:4u;text-shadow:0 1u 3u #140a24}
 /* upright: cups across, roads stacked with the model at the left, the rest below */
 .por .road .bd{flex-direction:column;gap:6u;padding-top:8u}
-.por .road .cups .cup{flex-basis:44u;padding:0 3u}.por .road .cups .cup.sel .D{font-size:11.500u;text-align:left}.por .road .cups .cup.sel .K:not(.sh){display:none}
+.por .road .cups{display:grid;grid-template-columns:repeat(3,1fr);gap:6u}
+.por .road .cups .cup{height:40u}.por .road .cups .cup .K{display:none}
 .por .road .bd .posters{flex-direction:column;justify-content:flex-start;gap:7u}
 .por .road .bd .po{flex:1 1 0;flex-direction:row;max-width:none;max-height:128u;margin:0;min-height:0}
 .por .road .bd .po .art{flex:0 0 116u}
@@ -52,5 +53,6 @@
 .por .road .skies p{display:none}
 .por .road .bd .sky button{height:44u}
 .por .road .bd .set{gap:3u}
-/* the road's name in a room or on the records board opens the picker */
-.lobby .row[data-a="roads:lobby"] .v,.recs .pick[data-a="roads:rec"] .v{cursor:pointer;text-decoration:underline;text-decoration-thickness:1.5u;text-underline-offset:3u;text-decoration-color:#ffd36a}
+/* the road's name in a room or on the records board opens the picker: a small map says so */
+.lobby .row[data-a="roads:lobby"] .v,.recs .pick[data-a="roads:rec"] .v{cursor:pointer}
+.recs .pick .v .ico{display:inline-block;width:14u;height:14u;margin-right:5u;vertical-align:-2u;color:#ffd36a}

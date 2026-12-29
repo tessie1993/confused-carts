@@ -57,7 +57,7 @@ export const PrizeScreens = {
       return `<button class="pq ${p.done ? 'done' : ''} ${secret ? 'secret' : ''}" data-f data-a="goal:${p.key}">${thumb(p, this._ownTone())}<span class="tx"><span class="D">${unknown ? '???' : esc(p.name)}</span><p>${secret ? 'A surprise' : esc(p.how)}</p>${secret ? '' : p.done ? `<span class="ok">${icon('check')}${worn ? 'In use' : use ? 'Tap to use' : 'Done'}</span>` : bar(p)}</span>${p.fresh ? '<b class="new"></b>' : ''}</button>`;
     };
     const pager = `<button class="pg nt" data-f data-a="gpage:-1" aria-label="Previous page"${at ? '' : ' disabled'}>${icon('tri')}</button><span class="D pn">${at + 1} / ${pages}</span><button class="pg nt next" data-f data-a="gpage:1" aria-label="Next page"${at < pages - 1 ? '' : ' disabled'}>${icon('tri')}</button>`;
-    return `<div class="scr goalsw">${this._bg()}${this._hd('Goals', '目標', `<span class="D count">${S.won} of ${list.length}</span>${pager}`)}<div class="bd"><div class="wall">${list.slice(at * per, at * per + per).map(plaque).join('')}</div></div></div>`;
+    return `<div class="scr goalsw">${this._bg()}${this._hd('Goals', '目標', `<span class="D gcount">${S.won} of ${list.length}</span>${pager}`)}<div class="bd"><div class="wall">${list.slice(at * per, at * per + per).map(plaque).join('')}</div></div></div>`;
   },
   _goalTap(key) {
     const S = this.api.store, p = S.prize(key); if (!p) return; if (p.fresh) S.seen(key);

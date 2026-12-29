@@ -27,9 +27,18 @@ const CSS = `
 .cq-work{position:absolute;left:50%;bottom:23%;translate:-50% 0;display:none;align-items:center;gap:.6em;white-space:nowrap;background:#fff3cf;color:#1d1430;border:3px solid #e23a26;border-radius:.6em;padding:.35em .8em;font-size:1.15em;line-height:1.15;box-shadow:0 3px 0 #1d1430}
 .cq-work.on{display:flex;animation:cq-in .35s}
 .cq-work .p{width:2.2em;height:2.2em;flex:none}
-.cq-work small{display:block;font-size:.82em;opacity:.8}
+.cq-work small{display:block;font-size:.9em;opacity:.8}
+.hud:has(.h-card.on) .cq-top{top:calc(var(--st, 0px) + 62 * var(--u))}
+.por .hud .cq-work{bottom:calc(var(--py, 370px) + 58 * var(--u))}
+.por .hud .cq .cq-top{top:calc(var(--st, 0px) + 96 * var(--u))}
 .hud.cq-mode .h-or,.hud.cq-mode .h-map{display:none}
+.por .hud.cq-mode .h-gap,.por .hud.cq-mode:has(.h-card.on) .h-gap{top:calc(var(--st, 0px) + 188 * var(--u))}
+.por .hud.cq-mode .h-coach{top:calc(var(--st, 0px) + 236 * var(--u))}
+.por .hud.cq-mode .h-voice{top:calc(var(--st, 0px) + 260 * var(--u))}
+.hud.cq-mode .h-route{top:calc(var(--st, 0px) + 100 * var(--u))}
+.por .hud.cq-mode .h-route{top:calc(var(--st, 0px) + 300 * var(--u))}
 .hud.cq-mode .toasts,.hud.cq-mode ~ .toasts{margin-top:2em}
+.por .hud.cq-mode ~ .toasts{margin-top:6em}
 @keyframes cq-waddle{from{rotate:-9deg;translate:0 0}to{rotate:9deg;translate:0 -.2em}}
 @keyframes cq-beat{to{scale:1.14}}
 @keyframes cq-in{from{scale:1.6;opacity:0}}

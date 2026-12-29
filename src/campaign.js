@@ -29,7 +29,7 @@ const ringouts = (n) => ({ text: `Bump ${n} rivals off the ring`, test: (r) => r
 const pass = { text: 'Pass the hot parcel to a rival', test: (r) => r.parcels >= 1 };
 const noBang = { text: 'Never hold the parcel when it bangs', test: (r) => r.bangs === 0 };
 const gate = { text: 'Be the first through the two gates', test: (r) => r.fates >= 1 };
-const helpers = (n) => ({ text: `Muddle ${n} rivals until they join you`, test: (r) => r.conquered >= n });
+const helpers = (n) => ({ text: n === 1 ? 'Muddle a rival until they join you' : `Muddle ${n} rivals until they join you`, test: (r) => r.conquered >= n });
 
 export const CHAPTERS = [
   {
@@ -91,7 +91,7 @@ export const CHAPTERS = [
       { id: 'e1', name: 'The Sea Comes to You', jp: '大波小波', road: 'greatwave', fallback: 'river', print: 'storm', mode: 'race', mirror: false, laps: 3, level: 0.6, slack: .1, rival: 'koi', guests: ['kappa'], twist: 'both', teaches: 'both',
         goals: [top(5), both(top(3), gifts(5), 'Top 3 and use 5 gifts'), top(1)] },
       { id: 'conquer', name: 'Follow Me, I Am Lost', jp: '迷征', road: 'lanterns', fallback: 'eight', print: 'night', mode: 'conquer', mirror: false, laps: 3, level: 0.6, slack: .08, rival: 'dragon', guests: ['cat'], twist: 'none', teaches: 'conquer', gives: 'bumper:cat',
-        goals: [rice(10), top(3), helpers(2)] },
+        goals: [orTop(rice(5), 4), top(3), helpers(1)] },
       { id: 'e2', name: 'A Word With Yourself', jp: '影法師', road: 'ghost', fallback: 'spine', print: 'storm', mode: 'trial', mirror: false, laps: 3, level: 0.68, rival: 'dragon', teaches: 'trains',
         goals: [under(150), under(125), both(under(117), cool, 'Under 1:57, no drift overcooked')] },
       { id: 'tengu', name: 'The Man in the Mask', jp: '天狗登場', road: 'castle', fallback: 'spine', print: 'night', mode: 'race', mirror: true, laps: 3, level: 0.7, slack: .14, rival: 'dragon', field: ['dragon', 'fox', 'beetle'], boss: 'tengu', twist: 'none', teaches: 'fan', gives: 'driver:tengu', guess: true,
@@ -106,7 +106,7 @@ export const CHAPTERS = [
         goals: [top(5), gold(3), top(1)] },
       { id: 'e4', name: 'The Grand Muddle', jp: '総混乱', road: 'volcano', fallback: 'spine', print: 'sunset', mode: 'race', mirror: true, laps: 3, level: 0.75, slack: .1, rival: 'beetle', guests: ['daruma', 'cat'], twist: 'both', teaches: 'all', gives: 'paint:sakura',
         goals: [top(5), both(top(3), gold(3), 'Top 3 with 3 gold drifts'), top(1)] },
-      { id: 'e5', name: 'Where the Road Ends', jp: '決着', road: 'spine', fallback: 'spine', print: 'sunset', mode: 'race', mirror: false, laps: 3, level: 0.75, slack: .14, rival: 'dragon', field: ['dragon'], duel: true, twist: 'none', teaches: 'duel', gives: 'horn:taiko',
+      { id: 'e5', name: 'Where the Road Ends', jp: '決着', road: 'spine', fallback: 'spine', print: 'sunset', mode: 'race', mirror: false, laps: 3, level: 0.64, slack: .17, rival: 'dragon', field: ['dragon'], duel: true, twist: 'none', teaches: 'duel', gives: 'horn:taiko',
         goals: [top(1), lap(39), both(top(1), gold(4), 'Win with 4 gold drifts')] },
       // Against all three bosses, while the narrator changes the rules.
       { id: 'last', name: 'The End', jp: '終', road: 'palace', fallback: 'spine', print: 'aurora', mode: 'confusion', mirror: false, laps: 3, level: 0.75, slack: .18, rival: 'dragon', field: ['dragon', 'fox'], boss: ['daruma', 'namazu', 'tengu'], twist: 'none', teaches: 'three', gives: 'paint:gold', guess: true,

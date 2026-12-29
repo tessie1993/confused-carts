@@ -92,7 +92,10 @@ export class UI {
   // What the open screen shows is photographed first; until then a wheel turns in its place. Roads and skies: see ui-roads.js.
   _need() {
     const list = [];
-    for (const e of this.scr.querySelectorAll('[style*="var(--p-"]')) { const m = /var\(--p-(face|menu|gift|skill|mode|bump|cup|cart|bust|star)-([\w-]+)[),]/.exec(e.getAttribute('style')), n = m && m[1] + ':' + m[2]; if (!n || this.have?.has(n)) continue; e.dataset.pic = n; e.classList.add('wait'); list.push(n); }
+    for (const e of this.scr.querySelectorAll('[style*="var(--p-"]')) { const m = /var\(--p-(face|menu|gift|skill|mode|bump|cup|cart|bust|star|sky)-([\w-]+)[),]/.exec(e.getAttribute('style')), n = m && m[1] + ':' + m[2]; if (!n || this.have?.has(n)) continue; e.dataset.pic = n; e.classList.add('wait'); list.push(n); }
+    // Stars are drawn by the style sheet, so no element names them: ask for them, and for the sky behind a path, before the rest.
+    if (this.scr.querySelector('.star')) for (const n of ['star:off', 'star:on']) if (!this.have?.has(n)) list.unshift(n);
+    list.sort((a, b) => /^(star|sky)/.test(b) - /^(star|sky)/.test(a));
     this.wanted = list; if (this.pumping) return;
     const next = () => { let n; while ((n = this.wanted.shift()) && this.have?.has(n)); this.pumping = !!n; if (n) setTimeout(async () => { try { await this.api.want?.(n); } catch (e) { console.warn('picture', n, e); } next(); }, 30); };
     next();
@@ -119,7 +122,7 @@ export class UI {
   _size() {
     const w = this.root.clientWidth || innerWidth, h = this.root.clientHeight || innerHeight, por = w / h < 0.85; if (w === this.W && h === this.H) return; const flip = this.por !== por; this.W = w; this.H = h; this.por = por;
     this.u = clamp(por ? Math.min(w / 390, h / 850) : Math.min(w / 850, h / 390), 0.6, 4); this.el.style.setProperty('--u', this.u.toFixed(4) + 'px'); this.el.classList.toggle('por', por);
-    this._mapDraw(); this._console(); if (flip && this.screen && this.screen !== 'story') this.render();
+    this._mapDraw(); this._console(); this._fit(); if (flip && this.screen && this.screen !== 'story') this.render();
   }
 
   /* ================= showing screens ================= */
@@ -139,7 +142,7 @@ export class UI {
   _clear(name = this.screen) { if (name === 'garage') return this.por ? { x: 0, y: this.H * 0.04, w: this.W, h: this.H * 0.32 } : { x: 0, y: 0, w: this.W - 420 * this.u, h: this.H }; return this.top ? { x: this.W * 0.06, y: this.H * 0.24, w: this.W * 0.88, h: this.H * 0.22 } : this.por ? { x: 0, y: 0, w: this.W, h: this.H * 0.47 } : { x: 0, y: 0, w: this.W - 386 * this.u, h: this.H }; }
   render(fresh) {
     if (!this.screen) return; const key = fresh ? this.mem[this.screen] : this.foc && this._key(this.foc); this.el.classList.add('menu'); this.scr.innerHTML = this['s_' + this.screen](); this.foc = null;
-    const all = this._all(), pick = (key && all.find((e) => this._key(e) === key)) || this.scr.querySelector('[data-first]') || this.scr.querySelector('.bd [data-f]') || all[0]; if (pick) this._focus(pick, true); if (fresh) this._enter(); if (this.screen === 'board') this._online(); if (this.screen === 'road') this._drawRoads(); this._need();
+    const all = this._all(), pick = (key && all.find((e) => this._key(e) === key)) || this.scr.querySelector('[data-first]') || this.scr.querySelector('.bd [data-f]') || all[0]; if (pick) this._focus(pick, true); if (fresh) this._enter(); if (this.screen === 'board') this._online(); if (this.screen === 'road') this._drawRoads(); this._need(); this._fit();
   }
   _enter() {
     if (calm() || !this.scr.firstElementChild?.animate) return; const q = (s) => [...this.scr.querySelectorAll(s)], A = (els, from, ms, gap = 0, ease = 'cubic-bezier(.2,1,.3,1)', d = 0) => els.forEach((e, i) => e.animate([from, {}], { duration: ms, delay: d + i * gap, easing: ease, fill: 'backwards' }));
@@ -165,7 +168,7 @@ export class UI {
     el.addEventListener('click', act);
     el.addEventListener('pointerdown', (e) => {
       el.classList.toggle('touch', e.pointerType === 'touch'); const s = e.target.closest?.('.sl'); if (!s) return; e.preventDefault(); this._focus(s.closest('[data-f]'), true); s.setPointerCapture?.(e.pointerId);
-      const set = (ev) => { const r = s.getBoundingClientRect(), o = this._def(s.dataset.sl), w = r.width - 46 * this.u; this._slide(o, o[3] + clamp((ev.clientX - r.left) / w, 0, 1) * (o[4] - o[3])); }; set(e);
+      const set = (ev) => { const r = s.getBoundingClientRect(), o = this._def(s.dataset.sl), w = r.width - 56 * this.u; this._slide(o, o[3] + clamp((ev.clientX - r.left) / w, 0, 1) * (o[4] - o[3])); }; set(e);
       const end = () => { s.removeEventListener('pointermove', set); this.api.sound('move'); }; s.addEventListener('pointermove', set); s.addEventListener('pointerup', end, { once: true }); s.addEventListener('pointercancel', end, { once: true });
     });
     el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY)) return; el.classList.remove('touch'); const f = e.target.closest?.('[data-f]'); if (f && f !== this.foc && this.scr.contains(f)) this._focus(f); });
@@ -259,7 +262,7 @@ export class UI {
   _set(k, v) { this.api.option(k, v); if (k === 'sfx' || k === 'master') this.api.sound('ok'); this._console(); }
   _cart(id) { if (this._locked(id)) { this.peek = id; return this.render(); } this.peek = null; this.cfg.char = id; this.api.preview?.(id, this._clear()); this.render(); const n = this.scr.querySelector('.nm'); if (!calm()) n?.animate?.([{ transform: 'translateX(24px)', opacity: 0 }, {}], { duration: 200, easing: 'ease-out' }); }
   _def(k) { for (const t in OPTS) { const o = OPTS[t].find((q) => q[0] === k); if (o) return o; } return k === 'touchAlpha' ? ['touchAlpha', 'Opacity', 'sl', 0.4, 1, 0.05] : undefined; }
-  _slide(o, v) { v = clamp(Math.round(v / o[5]) * o[5], o[3], o[4]); if (Math.abs(v - this.opt[o[0]]) < 1e-6) return; this.api.option(o[0], v); const s = this.scr.querySelector(`[data-sl=${o[0]}]`), w = `calc((100% - 46 * var(--u)) * ${(v - o[3]) / (o[4] - o[3])})`; s.querySelector('.f').style.width = w; s.querySelector('.k').style.left = w; s.querySelector('.n').textContent = pct(v); if (o[0] === 'touchScale') this._console(); }
+  _slide(o, v) { v = clamp(Math.round(v / o[5]) * o[5], o[3], o[4]); if (Math.abs(v - this.opt[o[0]]) < 1e-6) return; this.api.option(o[0], v); const s = this.scr.querySelector(`[data-sl=${o[0]}]`), w = `calc((100% - 56 * var(--u)) * ${(v - o[3]) / (o[4] - o[3])})`; s.querySelector('.f').style.width = w; s.querySelector('.k').style.left = w; s.querySelector('.n').textContent = pct(v); if (o[0] === 'touchScale') this._console(); }
   _adj(id, d, ok) {
     const c = this.cfg, R = this.rec, tr = IN_CUPS, pr = Object.keys(PRINTS), md = Object.keys(MODES).filter((m) => !MODES[m].soon); this.api.sound('move');
     if (id.startsWith('o_')) { const o = this._def(id.slice(2)); if (o[2] === 'sl') { if (!ok) this._slide(o, this.opt[o[0]] + d * o[5]); return; } if (o[2] === 'tog') this._set(o[0], !this.opt[o[0]]); else this._set(o[0], wrap(this.opt[o[0]], o[3].map((q) => q[0]), d)); return this.render(); }
@@ -288,8 +291,10 @@ export class UI {
       <nav class="lead">${logo()}${MENU.map((m, i) => `<button class="mi" data-f data-a="${m[0]}"${i ? '' : ' data-first'}><span class="em">${pic('menu:' + m[0])}</span><span class="D">${m[1]}</span><span class="K">${m[2]}</span></button>`).join('')}</nav>
       <button class="who nt" data-f data-a="who">${face(this.cfg.char)}<span><span class="D">${esc(this.opt.name || 'Rider')}</span><span class="stars">${icon('star')}${c.got} of ${c.max}${T ? ` <span style="color:var(--cream)">${esc(T.name)}</span>` : ''}</span></span></button>
       <button class="gbtn nt" data-f data-a="goals"><span class="K">目標</span><span class="D">Goals</span><small>${this.api.store?.won || 0} of ${PRIZES.length}</small>${this.api.store?.fresh?.length ? '<b class="new"></b>' : ''}</button>
-      <div class="note"><div class="slip tx"><div class="D"></div><p></p></div></div><button class="now nt" data-f data-a="racenow">${face(this.cfg.char)}<span><span class="D">Race now</span><small>${MODES[this.cfg.mode].name}, ${LAYOUTS[this.cfg.mode === 'ring' ? 'ring' : this.cfg.track].name}, ${cartOf(this.cfg.char).name}</small></span></button></div>`;
+      <div class="note"><div class="slip tx"><div class="D"></div><p></p></div></div><button class="now nt" data-f data-a="racenow">${face(this.cfg.char)}<span><span class="D">Race now</span><small>${MODES[this.cfg.mode].name}, ${LAYOUTS[this.cfg.mode === 'ring' ? 'ring' : this.cfg.track].name}, ${cartOf(this.cfg.char).name}</small></span></button>${this._forgets()}</div>`;
   }
+  // The browser would not keep the save: say so, once and quietly.
+  _forgets() { return this.api.store?.persistent === false ? '<p class="nosave">This browser forgets. Progress is lost when you close the game.</p>' : ''; }
   _note() { const m = MENU.find((q) => q[0] === this.foc?.dataset.a) || ['', 'Your name', '', 'rider', 'Change your name and rider title.'], n = this.scr.querySelector('.note'); if (!n) return; n.querySelector('.D').textContent = m[1]; n.querySelector('p').textContent = m[4]; }
   s_mode() {
     return `<div class="scr mode ${Object.values(MODES).filter((m) => !m.soon).length > 5 ? 'many' : ''}">${this._bg()}${this._hd('Choose a mode', '種目')}<div class="bd">${Object.entries(MODES).filter(([, m]) => !m.soon).map(([id, m]) => `<button class="tz" data-f data-a="mode:${id}"${id === this.cfg.mode ? ' data-first' : ''} style="--pc:${PANEL[id]}"><span class="pic">${pic('mode:' + id)}</span><span class="big K V">${m.jp}</span><span class="tx"><span class="D">${m.name}</span><p>${m.text}</p></span></button>`).join('')}</div></div>`;
@@ -328,7 +333,6 @@ export class UI {
   _campaignStart() { const { all } = this._camp(); this.cfg.kind = 'campaign'; const want = this.data?.stage?.id && this._stage(this.data.stage.id); if (want) this.stage = want; if (!this.stage || this.fromResult) this.stage = this._open(all); this.fromResult = false; this.chap = Math.max(0, this.api.chapters.findIndex((c) => c.stages.includes(this.stage))); }
   s_campaign() {
     const ch = this.api.chapters, c = ch[this.chap], S = this._camp(), st = c.stages.includes(this.stage) ? this.stage : (this.stage = this._open(c.stages)), n = c.stages.length, can = this._can(st), L = roadOf(st.track), por = this.por, num = S.all.indexOf(st) + 1;
-    for (const k of ['star:off', 'star:on', 'sky:' + st.print]) this.api.want?.(k);
     const pos = c.stages.map((_, i) => (por ? [i < 3 ? 15 + 35 * i : 50 + 17.5 * (n - 4 - 2 * (i - 3)), i < 3 ? 34 : 74] : [9 + (82 * i) / Math.max(1, n - 1), i % 2 ? 60 : 38])), px = pos.map((p) => [p[0] * 8, p[1] * 2]);
     let d = `M${px[0]}`; for (let i = 1; i < n; i++) { const a = px[i - 1], b = px[i], m = (a[0] + b[0]) / 2; d += `C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`; }
     return `<div class="scr camp">${this._bg()}${this._hd('Story', '絵巻', `<div class="tabs">${ch.map((q, i) => `<button class="tab D ${i === this.chap ? 'sel' : ''}" data-f data-a="chap:${i}"><span class="K">${q.no || NUM[i + 1]}</span><span class="n">${q.name}</span></button>`).join('')}</div>`)}<div class="bd"><p class="aim">${esc(c.intro)}</p>
@@ -349,7 +353,7 @@ export class UI {
   s_story() {
     const { st, when } = this.data;
     return `<div class="scr story" data-a="line"><div class="land t-${st.print}"></div><div class="dusk"></div>
-      <div class="top"><span class="hanko D" style="width:calc(38*var(--u));height:calc(38*var(--u))">${this._camp().all.indexOf(st) + 1}</span><span><span class="D ol">${esc(st.name)}</span><span class="K au">${st.jp}</span>${when === 'before' ? `<span class="aim2"><b>Goal</b>${esc(st.goals[0].text)}</span>` : ''}</span></div>
+      <div class="top"><span class="hanko D" style="width:calc(38*var(--u));height:calc(38*var(--u))">${this._camp().all.indexOf(st) + 1}</span><span class="tt"><span class="D ol">${esc(st.name)}</span><span class="K au">${st.jp}</span>${when === 'before' ? `<span class="aim2"><b>Goal</b> ${esc(st.goals[0].text)}</span>` : ''}</span></div>
       <div class="who wl"></div><div class="who wr"></div><div class="ask"></div><div class="say slip"><div class="tag D"></div><p></p><span class="dots D"></span><span class="more">${icon('tri')}</span></div>${btn('skip', 'Skip', { cls: 'sm skip' })}</div>`;
   }
   _line(pick) {
@@ -370,7 +374,7 @@ export class UI {
     this.full = () => { clearInterval(this.typer); n = l.text.length; put(); show(); }; this.typer = setInterval(() => { n = Math.min(l.text.length, n + 2); put(); if (n >= l.text.length) this.full(); }, 28);
   }
   _ask(list) {
-    const e = this.scr.querySelector('.ask'); this.data.ask = true; e.innerHTML = list.map((t, i) => btn('say:' + i, esc(t), { cls: 'sm' })).join(''); this.scr.querySelector('.story').classList.add('asks'); this.foc = null; this._focus(e.firstChild, true);
+    const e = this.scr.querySelector('.ask'); this.data.ask = true; e.innerHTML = list.map((t, i) => btn('say:' + i, esc(t), { cls: 'sm' })).join(''); this.scr.querySelector('.story').classList.add('asks'); this.scr.querySelector('.story').style.setProperty('--n', list.length); this.foc = null; this._focus(e.firstChild, true);
     if (!calm()) [...e.children].forEach((b, i) => b.animate?.([{ transform: 'translateY(16px)', opacity: 0 }, {}], { duration: 220, delay: i * 60, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'backwards' }));
   }
   _next(pick) { if (this.typer) return this.full(); if (this.data.ask && !(pick >= 0)) return; this.api.sound(this.data.ask ? 'ok' : 'move'); this._line(pick); }
@@ -379,7 +383,7 @@ export class UI {
   /* ---- options ---- */
   s_options() {
     const o = this.opt, tab = this.optTab, ctl = (q) => {
-      const [k, lb, t] = q; if (t === 'sl') { const w = `calc((100% - 46 * var(--u)) * ${clamp((o[k] - q[3]) / (q[4] - q[3]), 0, 1)})`; return `<div class="row adj" data-f data-adj="o_${k}"><div class="lb">${lb}</div><div class="sl" data-sl="${k}"><i class="f" style="width:${w}"></i><i class="k" style="left:${w}"></i><span class="n">${pct(o[k])}</span></div></div>`; }
+      const [k, lb, t] = q; if (t === 'sl') { const w = `calc((100% - 56 * var(--u)) * ${clamp((o[k] - q[3]) / (q[4] - q[3]), 0, 1)})`; return `<div class="row adj" data-f data-adj="o_${k}"><div class="lb">${lb}</div><div class="sl" data-sl="${k}"><i class="f" style="width:${w}"></i><i class="k" style="left:${w}"></i><span class="n">${pct(o[k])}</span></div></div>`; }
       if (t === 'act') return `<div class="row"><div class="lb">${lb}</div>${btn(k, k === 'tips' && this.tipsReset ? 'Done' : q[3], { cls: 'sm' })}</div>`;
       if (t === 'tog') return `<div class="row adj" data-f data-adj="o_${k}" data-a="tog:${k}"><div class="lb">${lb}</div><div class="tog ${o[k] ? 'on' : ''}"></div></div>`;
       return `<div class="row adj ${q[3].length > 2 ? 'tall' : ''}" data-f data-adj="o_${k}"><div class="lb">${lb}</div><div class="seg">${q[3].map(([v, n]) => `<button tabindex="-1" class="${String(o[k]) === String(v) ? 'sel' : ''}" data-a="set:${k}:${v}">${n}</button>`).join('')}</div></div>`;
@@ -388,11 +392,11 @@ export class UI {
       <div class="row"><div class="lb">Name me</div>${btn('dice', 'Surprise', { cls: 'sm', ico: 'dice' })}</div>
       ${T.length ? row('title', 'Title', esc(T.find((t) => t.id === o.title)?.name || 'None')) : '<div class="row"><div class="lb">Title</div><span class="note2">Win stages in Story to earn one</span></div>'}
       <div class="row"><div class="lb">Start over<br><span class="note2">${this.wiped ? 'Everything is cleared.' : 'Clears stars, records and options.'}</span></div>${btn('wipe', this.sure ? 'Yes, clear it all' : 'Clear', { cls: 'sm' + (this.sure ? ' pri' : '') })}</div>`;
-    return `<div class="scr opt">${this._bg()}${this._hd('Options', '調整')}<div class="bd"><div class="nav">${TABS.map(([k, n, i]) => `<button class="ot ${k === tab ? 'sel' : ''}" data-f data-a="tab:${k}"${k === tab ? ' data-first' : ''}>${icon(i)}<span>${n}</span></button>`).join('')}</div><div class="tray nt" style="--n:9u"><div class="${tab === 'sound' || tab === 'picture' ? 'airy' : ''}">${body}</div></div></div></div>`.replace('--n:9u', '--n:calc(9 * var(--u))');
+    return `<div class="scr opt">${this._bg()}${this._hd('Options', '調整')}<div class="bd"><div class="nav">${TABS.map(([k, n, i]) => `<button class="ot ${k === tab ? 'sel' : ''}" data-f data-a="tab:${k}"${k === tab ? ' data-first' : ''}>${icon(i)}<span>${n}</span></button>`).join('')}</div><div class="tray nt" style="--n:9u"><div class="${tab === 'sound' || tab === 'picture' ? 'airy' : ''}">${body}</div>${this._forgets()}</div></div></div>`.replace('--n:9u', '--n:calc(9 * var(--u))');
   }
 
   s_arrange() {
-    const o = this.opt, w = `calc((100% - 46 * var(--u)) * ${clamp((o.touchAlpha - 0.4) / 0.6, 0, 1)})`;
+    const o = this.opt, w = `calc((100% - 56 * var(--u)) * ${clamp((o.touchAlpha - 0.4) / 0.6, 0, 1)})`;
     return `<div class="scr arr"><div class="bar nt" data-ui><p class="D">Drag a button to move it</p><div class="row adj" data-f data-adj="o_touchAlpha"><div class="lb">Opacity</div><div class="sl" data-sl="touchAlpha"><i class="f" style="width:${w}"></i><i class="k" style="left:${w}"></i><span class="n">${pct(o.touchAlpha)}</span></div></div><div class="bt">${btn('arrreset', 'Reset', { cls: 'sm' })}${btn('back', 'Done', { cls: 'sm pri' }).replace('data-f', 'data-f data-first')}</div></div></div>`;
   }
   // Full screen, and landscape held if the phone already is. Refusals are ignored.
@@ -407,8 +411,8 @@ export class UI {
     const val = (e) => (kind === 'coins' ? `${e.coins} gold` : kind === 'rice' ? `${e.rice || 0} rice` : kind === 'place' ? ordinal(e.place || 1) + ` <span style="opacity:.7">${time(e.time, 0).replace('.0', '')}</span>` : time(e.time)), pick = (id, v, k) => `<div class="pick adj nt" data-f data-adj="${id}">${step(id, `${v}${k ? `<small>${k}</small>` : ''}`)}</div>`;
     const msg = on && !this.net ? ['Online records are off', 'This copy is not connected to a game server. Your own records are on the other tab.'] : on && this.netWait ? ['Fetching', 'Asking the server for the best of the best.'] : !rows.length ? ['A clean sheet', 'Nobody has set a record here yet. It could be you.'] : null;
     return `<div class="scr recs">${this._bg()}${this._hd('Records', '番付', `<button class="tab D ${on ? '' : 'sel'}" data-f data-a="rtab:local">This device</button><button class="tab D ${on ? 'sel' : ''}" data-f data-a="rtab:online">Online</button><button class="tab D" data-f data-a="goals">Goals</button>`)}<div class="bd">
-      <div class="flt">${pick('rmode', MODES[R.mode].name, MODES[R.mode].jp)}${pick('rtrack', LAYOUTS[R.mode === 'ring' ? 'ring' : R.track].name, LAYOUTS[R.mode === 'ring' ? 'ring' : R.track].jp).replace('data-f', 'data-f data-a="roads:rec"')}${pick('rmirror', R.mirror ? 'Mirrored' : 'Normal way', R.mirror ? '逆' : '正')}</div>
-      <ol class="sheet slip">${Array.from({ length: 10 }, (_, i) => { const e = rows[i]; return `<li class="rk p${i + 1} ${e ? '' : 'emp'}"><span class="K">${NUM[i + 1]}</span>${e ? face(e.char) : '<span class="crest"></span>'}<span class="nm">${e ? esc(e.name) : ''}</span><span class="t">${e ? val(e) : ''}</span></li>`; }).join('')}${msg ? `<li class="empty"><div><p class="D">${msg[0]}</p>${msg[1]}</div></li>` : ''}</ol></div></div>`;
+      <div class="flt">${pick('rmode', MODES[R.mode].name, MODES[R.mode].jp)}${pick('rtrack', `<span>${R.mode === 'ring' ? '' : icon('map')}${LAYOUTS[R.mode === 'ring' ? 'ring' : R.track].name}</span>`, LAYOUTS[R.mode === 'ring' ? 'ring' : R.track].jp).replace('data-f', 'data-f data-a="roads:rec"')}${pick('rmirror', R.mirror ? 'Mirrored' : 'Normal way', R.mirror ? '逆' : '正')}</div>
+      <ol class="sheet slip">${Array.from({ length: 10 }, (_, i) => { const e = rows[i]; return `<li class="rk n${i + 1} ${e ? '' : 'emp'}"><span class="K">${NUM[i + 1]}</span>${e ? face(e.char) : '<span class="crest"></span>'}<span class="nm">${e ? esc(e.name) : ''}</span><span class="t">${e ? val(e) : ''}</span></li>`; }).join('')}${msg ? `<li class="empty"><div><p class="D">${msg[0]}</p>${msg[1]}</div></li>` : ''}</ol></div></div>`;
   }
   _online() {
     const R = this.rec, road = R.mode === 'ring' ? 'ring' : R.track, k = [R.mode, road, R.mirror].join(); if (R.tab !== 'online' || !this.net || this.netKey === k) return; this.netKey = k; this.netRows = []; this.netWait = true; const done = (r) => { if (this.netKey !== k) return; this.netRows = r || []; this.netWait = false; if (this.screen === 'board') this.render(); setTimeout(() => { if (this.netKey === k) this.netKey = null; }, 15000); };
@@ -448,7 +452,7 @@ export class UI {
     const d = this.data, r = d.result || {}, st = d.stage, g = d.goals, mode = r.mode || d.config?.mode || 'race', kind = MODES[mode].board, rows = (d.table || d.rows || []).slice().sort((a, b) => a.place - b.place), trial = mode === 'trial', pass = st ? g?.passed : true;
     const rec = d.rank?.best, first = d.rank?.first, head = st ? (pass ? 'Stage cleared' : 'Not this time') : trial ? 'Your time' : r.place === 1 ? 'You won' : r.out ? (mode === 'ring' ? 'Into the sea' : 'Carried off') : mode === 'ring' ? 'Bout over' : 'Race over', num = trial ? `<div class="num t D ol">${time(r.time)}</div>` : `<div class="num D ol">${r.place}<sup>${ordinal(r.place || 1).replace(/\d+/, '')}</sup></div>`;
     const mine = rows.find((q) => q.me ?? q.kind === 'human'), bout = mode === 'ring';
-    const big = bout ? `${mine?.bumps || 0} bumps` : kind === 'rice' ? `${r.rice || 0} rice` : kind === 'coins' ? `${r.coins} gold` : trial ? `Best lap ${time(r.best)}` : time(r.time), sub = bout ? `Lanterns left: ${mine?.lives || 0}` : trial ? (r.coins ? `${r.coins} gold on the way` : '') : r.best ? `Best lap ${time(r.best)}` : '';
+    const big = bout ? `${mine?.bumps || 0} bumps` : kind === 'rice' ? `${r.rice || 0} rice` : kind === 'coins' ? `${r.coins} gold` : trial ? `Best lap ${time(r.best)}` : time(r.time), sub = bout ? `Lanterns left: ${mine?.lives || 0}` : trial ? (r.coins ? `${r.coins} gold on the way` : '') : r.best && kind !== 'coins' && kind !== 'rice' ? `Best lap ${time(r.best)}` : '';
     // Three facts about this race: best chain, who kept getting you, the closest moment.
     const nem = r.nemesis, facts = [
       r.chain > 1 ? `Best chain: ${r.chain} turbos` : r.golds ? `Gold drifts: ${r.golds}` : 'No gold drift this time',
@@ -460,15 +464,22 @@ export class UI {
     const cup = !trial && !r.out && r.place <= 3, un = (d.unlocked || []).filter((u) => u.kind !== 'stage')[0];
     return `<div class="scr res">${this._bg()}<header class="hd"><h1 class="D">${head}</h1><span class="K">${pass && (r.place <= 3 || st || trial) ? '勝負あり' : '無念'}</span><span style="padding-top:.3em">${st ? esc(st.name) : `${LAYOUTS[d.config?.track]?.name || ''}, ${MODES[mode].name}`}</span><span class="sp"></span></header><div class="bd">
       <div class="pl"><div class="disc ${cup ? 'cup' : trial || r.place <= 3 ? '' : 'lo'}">${cup ? pic('cup:' + r.place) : ''}${num}<span class="stamp hanko K V">${trial ? '独走' : r.out ? '脱落' : (NUM[r.place] || '') + '着'}</span></div><div class="big D ol">${big}</div><p style="text-align:center">${sub}</p>${st || !LAYOUTS[d.config?.track] ? '' : `<p class="rb">${LAYOUTS[d.config.track].blurb}</p>`}</div>
-      <div class="tb">${table.slice(0, 6).map((q) => { const me = q.me ?? q.kind === 'human'; return `<div class="ln ${me ? 'me' : ''} ${q.out ? 'out' : ''}"><span class="K">${NUM[q.place] || q.place}</span>${face(q.char)}<span class="nm">${esc(q.name)}</span><span class="t">${bout && !q.out ? `${q.lives || 0} left` : kind === 'rice' ? `${q.rice || 0} rice` : kind === 'coins' ? `${q.coins} gold` : q.out ? 'Out' : (q.est ? '~' : '') + time(q.time)}</span></div>`; }).join('')}</div>
-      <div class="sd">${st ? `${stars(g?.stars || 0)}${r.bossLine ? `<p class="bline" style="text-align:center;margin:0 0 4px">${esc(r.bossLine)}</p>` : ''}<ol class="goals slip">${st.goals.map((q, i) => `<li class="${g?.goals?.[i] ? '' : 'bad'}">${star(g?.goals?.[i])}<span>${esc(q.text)}</span></li>`).join('')}</ol>${this._nextCard()}` : `${rec ? '<div class="rec hanko D">New record</div>' : first ? '<div class="banner D">First time set</div>' : d.rank?.rank ? `<div class="banner D">Number ${d.rank.rank} on the board</div>` : ''}<ul class="facts slip">${facts.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${d.config?.kind === 'quick' && mode === 'race' ? this._goals(d.config, r) : ''}${this._nextCard() || `<p class="tip">${esc(this._tip(r, rows, kind, trial))}</p>`}`}${st && (!pass || !(d.unlocked || []).length) || (!st && r.place === 1) ? `<p class="tip">${esc(cartOf(r.char || this.cfg.char).name)}: "${esc(d.excuse ||= resultLine({ char: r.char || this.cfg.char, road: st?.track || d.config?.track, mode, won: st ? pass : r.place === 1, seed: Date.now() % 1e6 }))}"</p>` : ''}${un ? `<div class="banner D">${icon('scroll')}${un.kind === 'title' ? 'New title: ' : 'Open now: '}${esc(un.name)}</div>`.replace('class="ico', 'style="width:calc(22*var(--u));height:calc(22*var(--u))" class="ico') : ''}</div></div>
+      <div class="tb">${table.slice(0, 6).map((q) => { const me = q.me ?? q.kind === 'human'; return `<div class="ln ${me ? 'me' : ''} ${q.out ? 'out' : ''}"><span class="K">${NUM[q.place] || q.place}</span>${face(q.char)}<span class="nm">${esc(q.name)}</span><span class="t">${bout ? (q.out || !q.lives ? 'Out' : `${q.lives} left`) : kind === 'rice' ? `${q.rice || 0} rice` : kind === 'coins' ? `${q.coins} gold` : q.out ? 'Out' : (q.est ? '~' : '') + time(q.time)}</span></div>`; }).join('')}</div>
+      <div class="sd">${st ? `${stars(g?.stars || 0)}${r.bossLine ? `<p class="bline" style="text-align:center;margin:0 0 4px">${esc(r.bossLine)}</p>` : ''}<ol class="goals slip">${st.goals.map((q, i) => `<li class="${g?.goals?.[i] ? '' : 'bad'}">${star(g?.goals?.[i])}<span>${esc(q.text)}</span></li>`).join('')}</ol>${this._nextCard()}` : `${rec ? '<div class="rec hanko D">New record</div>' : first ? '<div class="banner D">First time set</div>' : d.rank?.rank ? `<div class="banner D">Number ${d.rank.rank} on the board</div>` : ''}<ul class="facts slip">${facts.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${d.config?.kind === 'quick' && mode === 'race' ? this._goals(d.config, r) : ''}${this._nextCard() || `<p class="tip">${esc(this._tip(r, rows, kind, trial))}</p>`}`}${st && (!pass || !(d.unlocked || []).length) || (!st && r.place === 1) ? `<p class="tip quip">${esc(cartOf(r.char || this.cfg.char).name)}: "${esc(d.excuse ||= resultLine({ char: r.char || this.cfg.char, road: st?.track || d.config?.track, mode, won: st ? pass : r.place === 1, seed: Date.now() % 1e6 }))}"</p>` : ''}${un ? `<div class="banner D">${icon('scroll')}${un.kind === 'title' ? 'New title: ' : 'Open now: '}${esc(un.name)}</div>`.replace('class="ico', 'style="width:calc(22*var(--u));height:calc(22*var(--u))" class="ico') : ''}</div></div>
       <div class="ft">${btn('quit', st ? 'Map' : 'Menu')}${d.online ? '' : rematch ? btn('rematch:' + nem.char, 'Rematch with ' + esc(nem.name), { cls: r.place !== 1 ? 'pri' : '' }) : btn('restart', 'Again', { k: '再走', cls: (st ? !pass : r.place !== 1) ? 'pri' : '' })}${st ? (d.hasNext || pass ? btn('next', d.hasNext ? 'Next stage' : 'The end', { k: '先へ', cls: pass ? 'pri' : '' }) : '') : btn(d.online ? 'quit' : 'newrace', d.online ? 'Back to rooms' : 'New race', { k: '先へ', cls: d.online || r.place === 1 ? 'pri' : '' })}</div></div>`.replace(/class="btn nt pri"/, 'class="btn nt pri" data-first');
+  }
+  // A tall narrow screen: rows close up, then the least important lines go, until the results fit above the buttons.
+  _fit() {
+    const scr = this.scr?.querySelector('.res'), bd = scr?.querySelector('.bd'); if (!bd) return; const gone = scr.querySelectorAll('[data-gone]'), over = () => bd.scrollHeight > bd.clientHeight + 1;
+    scr.classList.remove('tight', 'tighter'); for (const e of gone) { e.style.display = ''; delete e.dataset.gone; } if (!this.por) return;
+    const drop = (s) => { for (const e of bd.querySelectorAll(s)) if (over()) { e.style.display = 'none'; e.dataset.gone = 1; } }, shut = (c) => { if (over()) scr.classList.add(c); };
+    drop('.rb'); shut('tight'); drop('.quip'); drop('.facts'); shut('tighter'); drop('.tip'); drop('.bline'); drop('.rgoals'); drop('.banner, .rec'); drop('.pl > p');
   }
   // How far off the win was, and one thing to try, taken from the weakest number.
   _tip(r, rows, kind, trial) {
     if (r.mode === 'ring' || this.data.config?.mode === 'ring') return r.out ? 'Stay off the rope when it shakes.' : 'Shove them while they ride the edge.';
     const me = rows.find((q) => q.me ?? q.kind === 'human'), win = rows.find((q) => q.place === 1), ahead = !trial && me && me !== win && kind !== 'coins' && kind !== 'rice' && me.time > 0 && win?.time > 0 && !me.out ? `${Math.max(0.1, me.time - win.time).toFixed(1)} s behind ${win.name}. ` : '';
-    const tip = r.falls > 1 ? 'Ease off the boost before the edges.' : r.hits > 5 ? 'Watch the road ahead and swerve early.' : !r.golds ? 'Let go on gold.' : r.golds < 3 ? 'Try a gold drift in every bend.' : !r.gifts ? 'Use your gifts.' : 'Sit behind a rival, then swerve out.';
+    const tip = r.falls > 1 ? 'Ease off the boost before the edges.' : r.hits > 5 ? 'Watch the road ahead and swerve early.' : !r.golds ? 'Let go on gold.' : r.golds < 3 ? 'Try a gold drift in every bend.' : !r.gifts ? 'Use your gifts.' : trial ? 'Brake late and drift early.' : 'Sit behind a rival, then swerve out.';
     return ahead + tip;
   }
   // After a stage: closing words, then straight into the next one with its own opening words.
@@ -493,7 +504,7 @@ export class UI {
   _hud() {
     const gift = [...new Set([...Object.keys(GIFTS), 'temari', 'rocket', 'gong', 'kite'])], H = this.hudEl; H.innerHTML = `<div class="h-glow"></div>
       <div class="h-tl"><div class="h-pl"><i class="disc"></i><span class="num D ol" data-h="place"></span><span class="ord D ol" data-h="ord"></span><span class="of D ol" data-h="of"></span></div>
-        <div class="h-gap ol" data-h="gapw"><span class="c" data-h="gapc"></span><span data-h="gap"></span></div>
+        <div class="h-gap" data-h="gapw"><span class="c" data-h="gapc"></span><span data-h="gap"></span></div>
         <div class="h-lap"><div class="a D" data-h="lapw"><small>Lap</small><span data-h="lap"></span><small data-h="laps"></small></div><div class="h-tm D">${['', 'p', '', '', 'p', '', ''].map((c) => `<b class="${c}" data-t>${c ? '' : '0'}</b>`).join('')}</div><div class="h-sb"><div class="h-bt" data-h="best"></div><div class="h-coin D" data-h="coinw">${icon('coins')}<span data-h="coin"></span></div></div></div></div>
       <div class="h-or"></div>
       <div class="h-route D ol"></div><div class="h-coach D"></div>
@@ -529,7 +540,7 @@ export class UI {
     const L = this.last, E = this.h, w = (k, v) => (L[k] === v ? false : ((L[k] = v), true)), tx = (k, v) => { if (w(k, v)) E[k].textContent = v; }, on = (k, e, cls, v) => { v = !!v; if (w(k, v)) e.classList.toggle(cls, v); };
     if (w('touch', !!h.touch)) { this.touchHud = !!h.touch; this.hudEl.classList.toggle('touch-hud', !!h.touch); this._console(); }
     if (w('place', h.place)) { E.place.textContent = h.place; E.ord.textContent = ordinal(h.place).replace(/\d+/, ''); if (L.seen) this._pop(E.pl); L.seen = 1; }
-    const g0 = h.gapText || ''; if (w('gapv', g0)) { E.gap.textContent = g0; E.gapw.style.display = g0 ? '' : 'none'; } if (g0 && w('gapch', h.gapChar)) E.gapc.innerHTML = face(h.gapChar);
+    const g0 = h.gapText || ''; if (w('gapv', g0)) { E.gap.textContent = g0; E.gapw.style.display = g0 ? '' : 'none'; } if (g0 && w('gapch', h.gapChar)) { E.gapc.innerHTML = face(h.gapChar); this._fresh(E.gapw); }
     const solo = h.mode === 'trial', lapless = h.mode === 'coins' || h.mode === 'knockout' || h.mode === 'conquer', ring = h.mode === 'ring'; tx('of', solo ? '' : '/' + h.total); on('solo', E.tl, 'solo', solo);
     if (ring) { if (w('lapv', 'r' + h.lives)) { E.lapw.style.display = ''; E.lapw.firstElementChild.textContent = 'Lanterns'; E.lap.textContent = h.lives; E.laps.textContent = ''; if (L.seen2) this._pop(E.lapw, 1.25); L.seen2 = 1; } } else if (w('lapv', lapless ? 0 : h.lap * 100 + h.laps)) { E.lapw.firstElementChild.textContent = 'Lap'; E.lapw.style.display = lapless ? 'none' : ''; E.lap.textContent = h.lap; E.laps.textContent = 'of ' + h.laps; if (L.seen2 && !lapless) this._pop(E.lapw, 1.25); L.seen2 = 1; }
     const cs = Math.floor(Math.max(0, h.time) * 100), sec = Math.floor(cs / 100), D = [Math.floor(sec / 60), 0, Math.floor((sec % 60) / 10), sec % 10, 0, Math.floor((cs % 100) / 10), cs % 10]; for (const i of [0, 2, 3, 5, 6]) if (w('t' + i, D[i])) this.tm[i].textContent = D[i];
@@ -546,7 +557,7 @@ export class UI {
     this._warns(h.warns); on('glow', E.glow, 'on', h.warns?.length > 0); on('cfon', E.cf, 'on', h.confuse);
     // centre card: coins, cloud or rule
     let c = null; if (ring) c = ['ring', h.bumps + (h.bumps === 1 ? ' bump' : ' bumps'), h.breaking ? 'Planks breaking' : 'Seconds left', Math.ceil(h.timeLeft), !!h.breaking]; else if (h.mode === 'coins' && h.timeLeft != null) c = ['coins', h.coins + ' gold', 'Seconds left', Math.ceil(h.timeLeft), h.timeLeft < 11]; else if (h.knock != null) c = ['knockout', 'Cloud coming', 'Takes last place', Math.ceil(h.knock), h.place === (h.racers ? h.racers.reduce((n, r) => n + (r.out ? 0 : 1), 0) : 0)]; else if (h.rule) c = ['confusion', h.rule.name, h.rule.text, Math.ceil(h.rule.left), false];
-    on('card', E.card, 'on', c); if (c) { if (w('cpic', c[0])) E.cpic.innerHTML = pic('mode:' + c[0]); if (w('cname', c[1])) { E.cname.textContent = c[1]; if (c[0] === 'confusion') this._pop(E.card, 1.15); } tx('ctext', c[2]); tx('csec', c[3]); if (w('hotc', c[4])) E.card.style.setProperty('--fill', c[4] ? 'linear-gradient(#ffd3c4,#ffb09a)' : 'var(--tx-washi)'); }
+    on('card', E.card, 'on', c); if (c) { if (w('cpic', c[0])) this._cardPic(c[0]); if (w('cname', c[1])) { E.cname.textContent = c[1]; if (c[0] === 'confusion') this._pop(E.card, 1.15); } tx('ctext', c[2]); tx('csec', c[3]); if (w('hotc', c[4])) E.card.style.setProperty('--fill', c[4] ? 'linear-gradient(#ffd3c4,#ffb09a)' : 'var(--tx-washi)'); }
     if (!h.touch) {
       let g = h.gift; if (h.giftRolling) g = Object.keys(this.gi)[Math.floor(performance.now() / 90) % Object.keys(GIFTS).length]; if (w('gname', g && !h.giftRolling ? GIFTS[g]?.name || '' : '')) E.gname.textContent = L.gname; if (w('gift', g || '')) { for (const k in this.gi) this.gi[k].classList.toggle('on', k === g); E.none.classList.toggle('off', !!g); if (g && !h.giftRolling) this._pop(E.gf, 1.2); } tx('gn', h.gift && h.giftN > 1 && !h.giftRolling ? '×' + h.giftN : '');
       const act = h.act > 0, ab = Math.round(clamp((h.ki || 0) / 2, 0, 1) * 100), rdy = act || (ab >= 100 && !(h.skCool > 0)), me = h.racers?.find((r) => r.me), id = ROSTER.find((r) => r.col === me?.col)?.id || 'crane'; if (w('abv', ab)) E.abv.setAttribute('stroke-dasharray', ab + ' 200'); on('rdy', E.ab, 'rdy', rdy); if (w('abi', id)) E.abi.innerHTML = pic('skill:' + id); tx('abn', h.abilityName || ''); tx('abt', act ? 'Press again' : rdy ? 'Ready' : ab >= 100 ? 'Wait' : 'Needs ki');
@@ -554,6 +565,14 @@ export class UI {
     }
     if (h.racers && this.mp && (L.fr = (L.fr || 0) + 1) % 2) this._dots(h.racers);
   }
+  // The picture on the rule card: asked for when the card first shows; without one the card closes up.
+  _cardPic(id) {
+    const e = this.h.cpic, n = 'mode:' + id; e.innerHTML = pic(n); e.style.display = ''; if (this.have?.has(n)) return;
+    const i = e.firstChild; i.dataset.pic = n; i.classList.add('wait'); const none = () => { if (i.isConnected && !this.have?.has(n)) e.style.display = 'none'; };
+    Promise.resolve(this.api.want?.(n)).then(none, none);
+  }
+  // A new name comes in from nothing, so the old one and the new one are never read together.
+  _fresh(e) { if (!calm()) e.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-in' }); }
   // At most two attackers, nearest first: portrait and arrow, bottom edge from behind, top edge from ahead.
   _warns(list) {
     for (let i = 0; i < 2; i++) {
@@ -562,8 +581,8 @@ export class UI {
     }
   }
   _order(rs) {
-    const O = this.h.or; if (rs.length < 2) { O.innerHTML = ''; return; } if (O.children.length !== rs.length || O.dataset.k !== rs.map((r) => r.name).join()) { O.dataset.k = rs.map((r) => r.name).join(); O.innerHTML = rs.map((r) => `<div class="ol">${face(ROSTER.find((c) => c.col === r.col)?.id, r.col)}<span></span></div>`).join(''); rs.forEach((r, i) => { O.children[i].lastChild.textContent = r.name; }); }
-    rs.forEach((r, i) => { const e = O.children[i]; e.style.transform = `translateY(${(r.place - 1) * 100}%)`; e.className = 'ol' + (r.me ? ' me' : '') + (r.out ? ' out' : ''); });
+    const O = this.h.or; if (rs.length < 2) { O.innerHTML = ''; return; } if (O.children.length !== rs.length || O.dataset.k !== rs.map((r) => r.name).join()) { O.dataset.k = rs.map((r) => r.name).join(); O.innerHTML = rs.map((r) => `<div>${face(ROSTER.find((c) => c.col === r.col)?.id, r.col)}<span></span></div>`).join(''); rs.forEach((r, i) => { O.children[i].lastChild.textContent = r.name; }); }
+    rs.forEach((r, i) => { const e = O.children[i], y = `translateY(${(r.place - 1) * 100}%)`; if (e.style.transform !== y) { e.style.transform = y; this._fresh(e); } e.className = (r.me ? 'me' : '') + (r.out ? ' out' : ''); });
   }
   _dots(rs) {
     const P = this.mp, n = P.length, u = this.u, at = (f) => { const k = mod(f, 1) * n, i = Math.floor(k) % n, a = P[i], b = P[(i + 1) % n], t = k - Math.floor(k); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
@@ -583,7 +602,7 @@ export class UI {
   }
   _toast(m) {
     clearTimeout(this.toTimer); const e = document.createElement('div'), big = m.kind === 'big'; e.className = 'to ' + m.kind + (big ? '' : ' ol'); e.textContent = m.text; if (m.who) e.insertAdjacentHTML('afterbegin', face(m.who)); if (m.sub) { const s = document.createElement('small'); s.textContent = m.sub; e.appendChild(s); }
-    this.toasts.replaceChildren(e); this.to = m; this.hudEl.classList.toggle('msg', m.kind === 'bad' || !!m.who); const life = big ? 1200 : 900;
+    this.toasts.replaceChildren(e); this.to = m; const a = e.getBoundingClientRect(), b = this.h.word.getBoundingClientRect(); if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) this.wordAnim?.cancel(); this.hudEl.classList.toggle('msg', m.kind === 'bad' || !!m.who); const life = big ? 1200 : 900;
     if (!calm() && e.animate) { e.animate([{ transform: big ? 'scaleX(.2)' : 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160, easing: 'cubic-bezier(.2,1.4,.4,1)' }); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: life - 160, fill: 'forwards' }); }
     this.toTimer = setTimeout(() => { e.remove(); this.to = null; this.hudEl.classList.remove('msg'); const q = this.queue; this.queue = null; if (q && performance.now() - q.at <= 800 + 50) this._toast(q); }, life);
   }
@@ -597,10 +616,17 @@ export class UI {
     if (!calm() && e.animate) e.animate([{ transform: go ? 'scaleX(.1)' : 'scale(2.100)', opacity: 0, easing: 'cubic-bezier(.2,1.4,.4,1)' }, { transform: 'scale(1)', opacity: 1, offset: 0.22 }, { transform: 'scale(1)', opacity: 1, offset: 0.7, easing: 'ease-in' }, { transform: go ? 'scale(1.500)' : 'scale(.7)', opacity: 0 }], { duration: go ? 600 : 950, fill: 'forwards' });
     setTimeout(() => e.remove(), go ? 600 : 970);
   }
-  // A short word beside the cart. x and y are fractions of the screen.
-  word(text, kind = '', x = 0.62, y = 0.6) {
-    const e = this.h.word; e.textContent = text; e.className = 'h-word D ol ' + kind; e.style.left = clamp(x, 0.12, this.por ? 0.98 - text.length * 0.045 : this.touchHud ? 0.72 - text.length * 0.018 : 0.78) * 100 + '%'; e.style.top = clamp(y, 0.3, 0.72) * 100 + '%';
-    this.wordAnim?.cancel(); this.wordAnim = e.animate?.([{ opacity: 0, transform: calm() ? 'none' : 'scale(1.6)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: calm() ? 'none' : 'translateY(-14px)' }], { duration: 900, fill: 'forwards' });
+  // A short word beside the cart. x and y are fractions of the screen; cart is its box, in the same fractions.
+  word(text, kind = '', x = 0.62, y = 0.6, cart) {
+    const e = this.h.word; e.textContent = text; e.className = 'h-word D ol ' + kind;
+    const B = this.hudEl.getBoundingClientRect(), W = B.width, H = B.height, w = e.offsetWidth, h = e.offsetHeight, edge = this.touchHud && !this.por ? W * 0.74 : W - 8;
+    const k = cart || { l: x - 0.14, r: x - 0.06, t: y - 0.05, b: y + 0.05 }, keep = [{ left: k.l * W, right: k.r * W, top: k.t * H, bottom: k.b * H }];
+    for (const q of this.el.ownerDocument.querySelectorAll('.h-dt,.h-dr,.h-coach.on,.h-sp,.h-gap,.h-voice .tx,.h-card.on,.to,.cq-work.on,.boss-hud div,.cct.on .b:not(.hide) .in,.cct.on .gn')) { const r = q.getBoundingClientRect(); if (r.width) keep.push({ left: r.left - B.left, right: r.right - B.left, top: r.top - B.top - (q === this.h.dt ? 24 * this.u : 0), bottom: r.bottom - B.top }); } // prompts, plates, buttons
+    const free = (l, t) => l >= 6 && l + w <= edge && keep.every((r) => l + w + 4 < r.left || l > r.right + 4 || t + h + 4 < r.top || t > r.bottom + 4);
+    const mid = clamp(y * H - h / 2, H * 0.3, H * 0.68), cx = clamp((k.l + k.r) * 0.5 * W - w / 2, 8, edge - w), right = k.r * W + 8, left = k.l * W - w - 8, over = Math.min(k.t * H, keep[0].top, this.h.dt.getBoundingClientRect().top - B.top - 24 * this.u) - h - 8;
+    const [l, t] = [[right, mid], [left, mid], [cx, k.t * H - h - 8], [cx, over], [cx, H * 0.36], [right, H * 0.42], [8, H * 0.42]].find((p) => free(...p)) || [cx, over];
+    e.style.left = l.toFixed(0) + 'px'; e.style.top = t.toFixed(0) + 'px';
+    this.wordAnim?.cancel(); this.wordAnim = e.animate?.([{ opacity: 0, transform: calm() ? 'none' : 'scale(1.3)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: calm() ? 'none' : 'translateY(-14px)' }], { duration: 900, fill: 'forwards' });
   }
   // A rider says a few words, or the card with a skill's name at the side.
   voice(char, text) {

@@ -4,13 +4,13 @@ narrator: Chapter Two! The needle pointed past Aiko, straight up a red mountain.
 map: It pointed at Aiko. # plain
 narrator: Past Aiko. I was there. # angry
 tanuki: Fresh maps! Still warm! Backwards writing, no extra charge! # sly
-crane: Ponta, the road is backwards too. # shocked
-kappa: I am Kyu. Please, go first. I insist. Which way is first? # plain
+crane: Ponta, the road is backwards too. Left is over on the right. # shocked
+kappa: I am Kyu. You five go first. I insist on being sixth. It is polite. # plain
 -> DONE
 
 === m1_after
 crane: I turned left at every sign that said right. # dizzy
-tanuki: See? Best map I ever made. # proud
+tanuki: See? My best map ever. I held the pen wrong. # proud
 kappa: I bowed to let you pass, and all my water fell out. # sad
 crane: Is that bad? # plain
 kappa: Only if I have to be polite again. Which is always. # dizzy
@@ -23,7 +23,7 @@ fox: The right person is anybody but you. Touch a cart and it is theirs. # sly
 crane: MY parcel never ticks. It only hums. # plain
 * [Shake it]
   ~ shake = "shake"
-  crane: It turned itself round in the box. Do parcels do that? # shocked
+  crane: It turned round in its box to look at me. It has no eyes. # shocked
 * [Listen to it]
   ~ shake = "listen"
   crane: Hmmm, it says. And all our carts are leaning closer. # shocked
@@ -42,7 +42,8 @@ kasa: Kasa, weather. Tonight: parcels, falling, with a strong chance of bang. # 
 beetle: Every 20 seconds a cloud picks up whoever is last. Free ride. # plain
 crane: A ride to where? # plain
 beetle: Nobody has come back to complain. # plain
-rabbit: Does the cloud serve snacks? I am asking for me. # plain
+crane: So I must never be last. # shocked
+rabbit: Then I will be last. Does the cloud serve snacks? I am asking for me. # plain
 -> DONE
 
 === w5_after
@@ -56,15 +57,15 @@ beetle: Do not say that in front of the carts. # shocked
 === m2_before
 fox: Tonight is the Festival of the Lost. We celebrate by getting more lost. # laughing
 crane: Are there rules? # plain
-fox: Yes! A new one every thirteen seconds. # proud
+fox: A new one every thirteen seconds! Only one stays: do not finish last. # proud
 fox: And my hat is still on that bridge, alone. I will bring it something. # sad
 * [Bring it a scarf]
   ~ scarf = "a scarf"
-  crane: Your hat... is cold? # plain
+  crane: Your hat is cold? # plain
 * [Bring it a hat]
   ~ scarf = "a hat"
-  crane: A hat. For your hat. # plain
-- fox: You understand me, Aiko. # proud
+  crane: A hat for your hat? # plain
+- fox: It has no head, Aiko. Think how it feels. # sad
 -> DONE
 
 === m2_after
@@ -81,21 +82,22 @@ crane: We are driving on a whale. # plain
 dragon: Then my palace is on a whale. I have the key. The rest is a detail. # proud
 koi: He was a very small fish when he found that key. # sly
 dragon: I was never a fish! # angry
+kappa: The ticking parcel is back. Please, you have it. No, you. I insist! # shocked
 -> DONE
 
 === m3_after
 dragon: You passed me. That is not how palaces work. # angry
 crane: We are back at the start, Ryo. # plain
-dragon: Then my palace starts here. # proud
+dragon: Then my palace starts here. Wipe your wheels. # proud
 -> DONE
 
 === namazu_before
 beetle: The sign says: "Needle under fish. Please wake fish from far away." # plain
 namazu: Zzz. Five more minutes. # plain
 crane: Sir, you are lying on a piece of our needle. # plain
-namazu: I am three hundred years old. When I roll over, the ground shakes. # angry
-namazu: I feel a roll coming. # sly
-crane: Bump him until he is really awake! Then beat him home! # shocked
+namazu: I am three hundred years old. When I roll over, a big wave runs down the road. # angry
+crane: So I jump your wave, bump you awake and beat you home? # plain
+namazu: Rude. Five more minutes first. # sly
 -> DONE
 
 === namazu_after

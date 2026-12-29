@@ -111,7 +111,7 @@ function buttonSVG(id) {
   o += '</g>';
   if (ringed || id === 'gift') o += `<circle class="glow" r="${ringed ? 58 : 48}" fill="none" stroke="${GOLD}" stroke-width="3.2"/>`;
   if (BTNS.includes(id)) o += `<circle class="wt" r="${ringed ? 49 : 50}" fill="none" stroke="${CREAM}" stroke-width="3" stroke-dasharray="14 12"/><circle class="okr" r="${ringed ? 60 : 50}" fill="none" stroke="#fff" stroke-width="6"/>`;
-  if (id === 'gift') o += `<g class="aim"><path class="up" d="M0-60 13-44H-13Z"/><path class="dnw" d="M0 52 13 36H-13Z"/></g><text class="gn" y="58"></text>`;
+  if (id === 'gift') o += `<g class="aim"><path class="up" d="M0-60 13-44H-13Z"/><path class="dnw" d="M0 52 13 36H-13Z"/></g><text class="gn" y="-61"></text>`;
   return `<svg viewBox="-60 -60 120 120">${o}</svg>`;
 }
 const STEER_SVG = `<svg viewBox="-120 -44 240 88"><path d="M-100 8Q0 -18 100 8" fill="none" stroke="${INK}" stroke-width="27" stroke-linecap="round" opacity=".5"/><path class="rail" d="M-100 8Q0 -18 100 8" fill="none" stroke="${GOLD}" stroke-width="1.6" opacity=".75"/><path class="mid" d="M0-12V2" stroke="${CREAM}" stroke-width="2"/>

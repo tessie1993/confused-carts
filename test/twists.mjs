@@ -1,6 +1,6 @@
 // The twists, measured. node test/twists.mjs [races per road]
 import { Track, LAYOUTS, laneOf } from '../src/track.js'; import { Sim } from '../src/sim.js'; import { ROSTER } from '../src/roster.js'; import { FATES, KINDS, rules, PARCEL } from '../src/twists.js';
-const N = +process.argv[2] || 3;
+const N = +process.argv[2] || 6; // with 3 the share per cart is too much luck
 let fails = 0; const ok = (v, what) => { if (!v) fails++; console.log((v ? '  ok   ' : '  FAIL ') + what); };
 const avg = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1), med = (a) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)] ?? 0; };
 const roads = ['eight', 'river', 'spine', ...Object.keys(LAYOUTS).filter((k) => !LAYOUTS[k].open && !['eight', 'river', 'spine'].includes(k)).slice(0, 3)];

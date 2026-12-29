@@ -3,8 +3,8 @@
 narrator: Chapter One. Aiko the stork has one parcel to deliver. # proud
 map: Crane. # plain
 narrator: The label says: The End of the Road. Nobody knows where that is. # sly
-fox: I am going there too! My cart says the end of the road is a noodle shop. # laughing
-crane: Mine says it is left. We will be home before the tea is cold. # plain
+fox: I am going too! My cart says the end of the road is a noodle shop. # laughing
+crane: Mine says it is left. Just finish, and we are home before the tea is cold. # plain
 * [Go left]
   fox: Every cart says left. They all mean a different left. # sly
 * [Go the other left]
@@ -20,7 +20,7 @@ map: That should have been your first line. # plain
 -> DONE
 
 === bump_before
-beetle: The road is full. Tap DRIFT, quickly, to bump the cart beside you. # plain
+beetle: This bath is full. Tap DRIFT, quickly, to bump the cart beside you. # plain
 crane: Bump people? That is rude. # shocked
 beetle: Grandmother says it is fine if you say something nice. # proud
 crane: What should I say? # plain
@@ -38,15 +38,15 @@ crane: What should I say? # plain
 === bump_after
 beetle: You bumped me into a very hot bath. # dizzy
 crane: I did say "{cry}" # plain
-beetle: You did. Lovely manners. I am still cooking. # laughing
-beetle: And some old lady in a towel threw a dumpling at me. It tasted like home. # shocked
-crane: Strange people live on this road. # plain
+beetle: Lovely manners. I am still cooking. # laughing
+beetle: Then an old lady in a towel threw a dumpling at me. It tasted like home. # shocked
+beetle: A total stranger! She asked if I eat enough vegetables. # laughing
 -> DONE
 
 === w2_before
 tanuki: Lost? I sell maps! Very accurate. Only fifty gold. # sly
 crane: I have a parcel and half a rice ball. # sad
-tanuki: Lucky you, this noodle canal is full of gold. # laughing
+tanuki: Lucky you, this noodle canal is full of gold. Grab thirty coins. # laughing
 crane: Who drops gold in soup? # shocked
 tanuki: My last customer. He was following my map. # proud
 -> DONE
@@ -61,28 +61,30 @@ map: Somebody should. I am the only one here who is a map. # sad
 
 === w3_before
 koi: The road ends at the sea. Everything ends at the sea. Dinner is there. # plain
-crane: The road goes over a rainbow, Namiko. # plain
-koi: Then the sea is up there. Keep up. # proud
+crane: This road goes over a rainbow, Namiko. # plain
+koi: Then the sea is up. Hold BOOST on straight road, before dinner is cold. # proud
+crane: And if I am last? # plain
+koi: Then you wash up. In the sea. After dinner. # plain
 -> DONE
 
 === w3_after
 koi: We flew over a road just now. # plain
 crane: I saw. It looked familiar. # plain
-koi: It had us on it. # shocked
+koi: It had us on it. We looked hungry. # shocked
 map: The road is a circle. Look at me. I have a circle on me. # angry
 narrator: That is from a teacup. # sly
 -> DONE
 
 === w4_before
 crane: A quiet drive at last. Just me, the parcel and a firework factory. # plain
-crane: Cart, tell me honestly. Do you know the way? # plain
+crane: Cart, today we only race the clock. Tell me honestly. Do you know the way? # plain
 crane: It rolled backwards. I will take that as a no. # sad
 narrator: A sign on the factory says: No quiet drives. # sly
 -> DONE
 
 === w4_after
-crane: There are fresh tyre marks on the road ahead of me. # plain
-crane: They are mine. # shocked
+crane: I chased a pale cart the whole way. It took all my favourite corners. # plain
+crane: It was me, from earlier. Very rude. # shocked
 crane: And a white bird at the start line keeps waving a form at me. So friendly! # laughing
 narrator: Just a bird. Not important. Drive on. # sly
 -> DONE
@@ -92,7 +94,7 @@ fox: A signpost! "Stolen needle this way. Signed, not the thief." # laughing
 crane: How helpful. # plain
 daruma: I am Dai! I have fallen over seven times and stood up nine! # proud
 crane: That is not possible. # shocked
-daruma: And yet! You want my piece of the needle? Bump me, and beat me home. # proud
+daruma: And yet! Want my needle piece? Beat me home. Bump me and bits fall off. # proud
 crane: "{cry}" That was for later. # plain
 -> DONE
 

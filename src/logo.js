@@ -152,6 +152,7 @@ const ICON = {
   // plain glyph icons in currentColor
   back: `<path d="M30 10C24 20 16 28 6 32C16 36 24 44 30 54C30 46 32 41 34 39C44 38 52 39 60 42C57 36 57 29 60 23C52 26 44 26 34 25C32 22 30 18 30 10Z" fill="currentColor"/>`,
   next: `<path d="M34 10C40 20 48 28 58 32C48 36 40 44 34 54C34 46 32 41 30 39C20 38 12 39 4 42C7 36 7 29 4 23C12 26 20 26 30 25C32 22 34 18 34 10Z" fill="currentColor"/>`,
+  map: `<path d="M6 14L22 8L42 16L58 10V50L42 56L22 48L6 54ZM22 8V48M42 16V56" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`,
   tri: `<path d="M20 8L52 32L20 56C25 42 25 22 20 8Z" fill="currentColor"/>`,
   lock: `<path d="M18 30V20C18 6 46 6 46 20V30" fill="none" stroke="currentColor" stroke-width="7"/><path d="M10 28H54V58H10Z" fill="currentColor"/>`,
   sound: `<path d="M6 24H18L34 10V54L18 40H6Z" fill="currentColor"/><path d="M42 22Q50 32 42 42M49 14Q63 32 49 50" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,

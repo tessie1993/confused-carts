@@ -34,7 +34,7 @@ renderer.info.autoReset = false; renderer.setPixelRatio(1);
 const printer = new Printer(renderer), camera = new THREE.PerspectiveCamera(64, 1, 0.3, 5000), input = new Input(touchRoot);
 
 /* ---------- the scene behind the loading screen ---------- */
-const lost3 = new LostRoad(globalThis.CC_CODE, { box: document.createElement('div'), main: () => renderer, dpr: coarse ? 1.5 : 1.25, small: coarse && (navigator.deviceMemory || 4) <= 4 }); lost3.box.className = 'ld3box'; app.insertBefore(lost3.box, uiRoot);
+const lost3 = new LostRoad(globalThis.CC_CODE, { box: document.createElement('div'), main: () => renderer, dpr: coarse ? 1.75 : 2, small: coarse && (navigator.deviceMemory || 4) <= 4 }); lost3.box.className = 'ld3box'; app.insertBefore(lost3.box, uiRoot);
 addEventListener('resize', () => lost3.size());
 
 /* ---------- picture quality ---------- */

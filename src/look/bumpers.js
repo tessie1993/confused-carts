@@ -16,7 +16,7 @@ const LOOKS = {
   cracker: [lac(0xe0261a), metal(0xffb52e), metal(0xffd878), { c: 0x3a2a20, r: 0.8 }, lac(0xfff0d2), lac(0x2f8f4a)],
 };
 // The line round the cart: a rounded box, wheels inside. t runs 0..1 from the nose.
-const A = 1.95, B = 3.25, Z = -0.3, Y = 0.62;
+let A = 1.95, B = 3.25, Z = -0.3; const Y = 0.62;
 const sq = (v) => sign(v) * abs(v) ** 0.55;
 export const ringAt = (t, grow = 0) => { const a = t * TAU; return [sq(sin(a)) * (A + grow), Y, Z - sq(cos(a)) * (B + grow)]; };
 const out = (t) => { const p = ringAt(t), q = ringAt(t + 0.004), r = ringAt(t - 0.004), x = q[2] - r[2], z = -(q[0] - r[0]), l = hypot(x, z) || 1; return [x / l, z / l, p]; };
@@ -59,6 +59,10 @@ const CACHE = new Map();
 /** The baked ring of one type. Shared by every cart that wears it. */
 export function bumperGeo(id, k = 1) {
   const key = id + k; let g = CACHE.get(key); if (!g) { const S = new Shape(1); (MAKE[id] || MAKE.rubber)(S); g = S.build(); CACHE.set(key, g); } return g;
+}
+/** The same ring drawn small and round, with its parts at full size: the whole of it reads in a small picture. */
+export function bumperToken(id) {
+  const was = [A, B, Z]; [A, B, Z] = [1.25, 1.45, 0]; const S = new Shape(1); (MAKE[id] || MAKE.rubber)(S); const g = S.build(); [A, B, Z] = was; return g;
 }
 /** A ring for one cart. u: the cart's own shared uniforms (tint, fade, rim), so the ring fades with it. */
 export function makeBumper(id, u = {}, q = 2) {

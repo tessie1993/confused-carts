@@ -185,7 +185,8 @@ export class Game {
   // A portrait and at most four words, one in eight seconds.
   say(q, k) { if (!q || this.t < this.sayT) return; const id = this.defs?.[q.i]?.boss || q.char.id, line = (k === 'bump' && q === this.me && id === 'crane' && this.S1 !== this.sim && this.store.tale?.cry) || shout(id, k, this.sayN = (this.sayN || this.sim.seed) + 1); if (!line) return; if (k === 'bump') this.S1 = this.sim; /* the first bump of a race: what you told Goro you would say */ this.sayT = this.t + 8; this.ui.voice?.(id, line); }
   word(text, kind) {
-    const p = this.me2?.pos; let x = 0.62, y = 0.6; if (p) { const v = this.v.set(p.x, p.y + 1.6, p.z).project(this.camera); if (v.z < 1) { x = v.x * 0.5 + 0.5 + 0.09; y = 0.5 - v.y * 0.5; } } this.ui.word?.(text, kind, x, y);
+    const p = this.me2?.pos; let x = 0.62, y = 0.6, cart; if (p) { const v = this.v.set(p.x, p.y + 1.6, p.z).project(this.camera); if (v.z < 1) { x = v.x * 0.5 + 0.5 + 0.09; y = 0.5 - v.y * 0.5;
+      const q = this.camera.quaternion, at = (side, up) => { const o = this.v.set(side, up, 0).applyQuaternion(q); o.x += p.x; o.y += p.y; o.z += p.z; return o.project(this.camera); }, l = at(-2.2, 1).x, r = at(2.2, 1).x, t = at(0, 3.4).y, b = at(0, -0.3).y; cart = { l: l * 0.5 + 0.5, r: r * 0.5 + 0.5, t: 0.5 - t * 0.5, b: 0.5 - b * 0.5 }; } } this.ui.word?.(text, kind, x, y, cart);
   }
   // Every frame: the live warnings of the sim (nearest first, two at most) and their beeps, the aim line, the gate of a fork.
   cues(dt) {

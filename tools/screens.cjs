@@ -1,0 +1,59 @@
+// Pictures of the screens, with a check for text that does not fit, buttons that lie on each other and small touch targets.
+// node tools/screens.cjs <folder> <spec> [spec...]      SIZES=P,L,D,S (390x780, 850x390, 1280x800, 360x640)  SAVE=full|half|fresh  PAGE=dist/...html
+// spec: a screen name (title main mode cart road campaign options board online join garage goals pause results loading arrange),
+//   results:<won|lost|trial|ring|coins|conquer|stage|failed|prize|online>, story:<stage>:<before|after|end>[:<line>], load:<road>[:<mode>],
+//   lobby:<host|guest>, race:<road>:<mode>:<seconds>[:<driver>], stage:<id>:<seconds>, or  <name>=<js on C (window.CC) and ui>  after which the picture is taken.
+// Every spec starts from the main menu. Writes <n>-<spec>-<size>.png and one small sheet-<size>.jpg: look at that first.
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const [out, ...specs] = process.argv.slice(2), SZ = { P: [390, 780], L: [850, 390], D: [1280, 800], S: [360, 640] }, sizes = (process.env.SIZES || 'P,L,D').split(','), save = process.env.SAVE || 'full', page = path.resolve(process.env.PAGE || path.join(__dirname, '../dist/confused-carts.html'));
+fs.mkdirSync(out, { recursive: true });
+const room = () => { const peer = 'me'; const open = (name) => { const subs = []; let mine = {}; const list = () => [{ peer, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: Date.now() }]; return { name, peers: list, connected: () => true, emit: () => Promise.resolve(), on: () => () => {}, presence(p) { mine = { ...mine, ...p }; for (const f of subs) f({ peers: list(), joined: [], left: [], updated: [] }); return Promise.resolve(); }, onPeers(f) { subs.push(f); setTimeout(() => f({ peers: list(), joined: [], left: [], updated: [] }), 0); return () => {}; }, leave() {}, close() {} }; }; const lobby = open('lobby'); lobby.join = async (n) => open(n); window.claude = { use: async (n) => (n === 'room' ? lobby : null) }; };
+const setup = (save) => { const C = window.CC, S = C.store; C.api.option('quality', 'low'); if (save === 'fresh') return; const st = C.api.chapters.flatMap((c) => c.stages), n = save === 'half' ? 9 : 99; st.slice(0, n).forEach((s, i) => { S.data.stars[s.id] = save === 'half' ? 1 + (i % 3) : 3; }); S.data.races = 40; const all = S.prizes.map((p) => p.key); S.data.got = save === 'half' ? all.filter((_, i) => i % 3 === 0) : all; S.data.fresh = S.data.got.slice(0, 3); C.api.option('name', 'Map Eater Baron'); };
+const prep = async (spec) => {
+  const C = window.CC, ui = C.ui, ROS = ['crane', 'fox', 'koi', 'dragon', 'beetle', 'tanuki'], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const stages = C.api.chapters.flatMap((c) => c.stages), stage = (id) => stages.find((s) => s.id === id);
+  const race = async (cfg, t) => { C.hold = true; C.launch(cfg); for (let i = 0; i < 900 && C.state !== 'race'; i++) await wait(100); const g = C.game; g.ui.hud(true); g.me.bot = true; g.me.skill = 0.8; let n = 0; while (g.sim && g.sim.t < t && n++ < 20000) { g.acc = 0; g.frame(1 / 60); } g.me.bot = false; C.step(1 / 60); };
+  if (C.game.sim || C.state === 'race') { C.home('main'); } C.hold = false; ui.net = C.api.net;
+  const js = spec.indexOf('='); if (js > 0) { C.home('main'); await wait(200); const r = (0, eval)(`(async (C, ui, race, stage, wait) => { ${spec.slice(js + 1)} })`)(C, ui, race, stage, wait); return r; }
+  const [a, b, c, d, e] = spec.split(':');
+  const table = (o = {}) => ROS.map((id, i) => ({ char: id, name: ['Aiko', 'Kitsu', 'Nami', 'Ryo', 'Goro', 'Pon'][i], kind: i ? 'ai' : 'human', place: i ? (i < (o.place || 1) ? i : i + 1) : o.place || 1, time: 101.23 + i * 2.4, coins: 120 - i * 14, rice: 30 - i * 4, bumps: 9 - i, lives: Math.max(0, 3 - i), out: false }));
+  const res = (o = {}) => ({ place: 1, total: 6, time: 101.234, best: 32.51, laps: [34.2, 32.51, 34.52], coins: 120, rice: 30, golds: 4, turbos: 11, gifts: 5, hits: 3, falls: 0, chain: 5, near: 4, margin: 0.42, nemesis: { char: 'beetle', name: 'Goro', n: 3 }, char: 'crane', mode: 'race', ...o });
+  if (a === 'race') return race({ kind: 'quick', track: b || 'eight', mode: c || 'race', char: e || 'crane', skipIntro: true }, +d || 6);
+  if (a === 'stage') return race({ kind: 'campaign', stage: stage(b), char: 'crane' }, +c || 6);
+  if (a === 'load') { C.home('main'); ui.show('loading', { track: b, print: 'sunset', mode: c || 'race', char: 'crane', k: 0.5 }); return; }
+  if (a === 'story') { C.home('campaign'); await wait(100); ui.stage = stage(b); ui._story(stage(b), c || 'before', () => {}); for (let i = 1; i < (+d || 1); i++) { ui.full?.(); ui._next(ui.data.ask ? 0 : undefined); } ui.full?.(); return; }
+  if (a === 'lobby') { C.home('online'); const P = (i, o) => ({ id: 'p' + i, name: ['Map Eater Baron', 'Wobbly Sensei', 'Captain Oops'][i], char: ROS[i], ready: i === 1, ...o }); ui.room = { code: 'WMRK', settings: { track: 'greatwave', mode: 'conquer', print: 'sunset', laps: 3 }, players: [P(0, { me: b !== 'guest', host: true }), P(1, { me: b === 'guest' }), P(2)] }; ui.go('lobby'); return; }
+  if (a === 'pause') { await race({ kind: 'quick', track: b || 'eight', mode: c || 'race', char: 'crane' }, 4); ui.show('pause', { config: { track: b || 'eight', mode: c || 'race' }, online: d === 'online' }); return; }
+  if (a === 'results') {
+    const k = b || 'won', mode = { ring: 'ring', coins: 'coins', conquer: 'conquer', trial: 'trial' }[k] || 'race', st = k === 'stage' || k === 'failed' ? stage(c || 'tengu') : null, place = k === 'lost' || k === 'failed' ? 6 : k === 'coins' ? 2 : 1; const r = res({ place, mode: st?.mode || mode, out: k === 'lostring' }), P = C.store.prizes;
+    C.home('main'); ui.show('results', { config: { kind: st ? 'campaign' : 'quick', track: st?.track || (mode === 'ring' ? 'ring' : 'greatwave'), mode: r.mode, char: 'crane', level: 0.55, stage: st }, result: r, table: table({ place }), stage: st || undefined, goals: st ? { stars: k === 'failed' ? 0 : 2, passed: k !== 'failed', goals: k === 'failed' ? [false, false, true] : [true, true, false] } : undefined, hasNext: !!st, rank: k === 'won' ? { best: true } : { rank: 3 }, online: k === 'online', seals: 5, unlocked: [], won: k === 'prize' ? P.filter((p) => (c ? p.key === c : ['driver', 'bumper', 'title'].includes(p.kind))).slice(0, 3) : [] }); return; }
+  if (a === 'board') return void ui.show('board'); if (a === 'title') return void C.home('title'); C.home('main'); if (a !== 'main') { await wait(150); ui.go(a); } if (a === 'campaign' && b) { ui.chap = +b; ui.stage = C.api.chapters[+b].stages[0]; ui.render(); }
+};
+const audit = () => {
+  const W = innerWidth, H = innerHeight, bad = [], vis = (e) => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; }, up = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) if (!vis(q)) return false; return true; };
+  const name = (e) => (e.className?.baseVal ?? e.className ?? '').toString().trim().split(/\s+/).slice(0, 2).join('.') || e.tagName.toLowerCase();
+  const texts = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(e.tagName) || !up(e)) continue; const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; texts.push({ t: t.slice(0, 40), e, r });
+    if (r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) bad.push(`off the screen: "${t.slice(0, 40)}" in ${name(e)}`);
+    for (let q = e; q && q !== document.body; q = q.parentElement) { const s = getComputedStyle(q); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const b = q.getBoundingClientRect(); if ((s.overflowX !== 'visible' && (r.right > b.right + 2 || r.left < b.left - 2)) || (s.overflowY === 'hidden' && (r.bottom > b.bottom + 3 || r.top < b.top - 3))) { bad.push(`cut: "${t.slice(0, 40)}" in ${name(q)}${s.textOverflow === 'ellipsis' ? ' (dots)' : ''}`); break; } if (s.overflowY === 'auto' || s.overflowY === 'scroll') break; }
+    if (parseFloat(getComputedStyle(e).fontSize) < 9.5) bad.push(`tiny ${parseFloat(getComputedStyle(e).fontSize).toFixed(1)}px: "${t.slice(0, 30)}" in ${name(e)}`); }
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) { const a = texts[i], b = texts[j]; if (a.e.contains(b.e) || b.e.contains(a.e)) continue; const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (w > 4 && h > 5) bad.push(`text on text: "${a.t}" and "${b.t}"`); }
+  const B = [...document.querySelectorAll('button,[data-f],.tb')].filter((e) => up(e) && e.offsetParent !== null).map((e) => ({ e, r: e.getBoundingClientRect() })).filter((q) => q.r.width > 1);
+  for (const { e, r } of B) if (matchMedia('(pointer: coarse)').matches && Math.min(r.width, r.height) < 34) bad.push(`small to tap ${r.width.toFixed(0)}x${r.height.toFixed(0)}: ${name(e)} "${e.textContent.trim().slice(0, 20)}"`);
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (a.e.contains(b.e) || b.e.contains(a.e)) continue; const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (w > 5 && h > 5) bad.push(`button on button: ${name(a.e)} "${a.e.textContent.trim().slice(0, 16)}" and ${name(b.e)} "${b.e.textContent.trim().slice(0, 16)}"`); }
+  return [...new Set(bad)];
+};
+(async () => {
+  const b = await chromium.launch(), run = async (z) => {
+    const [w, h] = SZ[z], touch = z !== 'D', c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +(process.env.DPR || 1) }), p = await c.newPage(), pics = [];
+    p.on('pageerror', (e) => console.log(z, 'ERR', e.message, (e.stack || '').split('\n')[1])); p.on('console', (m) => { if (m.type() === 'error') console.log(z, 'console', m.text().slice(0, 200)); });
+    if (specs.some((s) => /online|join|lobby/.test(s)) && !process.env.NONET) await p.addInitScript(room); await p.goto('file://' + page + '?test'); await p.waitForFunction('window.CC && window.CC.ready', null, { timeout: 120000 }); await p.evaluate(setup, save);
+    for (const [i, s] of specs.entries()) {
+      try { await p.evaluate(prep, s); } catch (e) { console.log(z, s, 'FAILED', e.message.slice(0, 300)); continue; }
+      await p.waitForFunction(() => !document.querySelector('.scr .wait'), null, { timeout: 25000 }).catch(() => console.log(z, s, 'pictures still missing')); await p.waitForTimeout(/^(race|stage)/.test(s) ? 200 : 1300);
+      const f = path.join(out, `${i}-${s.split('=')[0].replace(/[^\w-]+/g, '_')}-${z}.png`); await p.screenshot({ path: f, timeout: 60000 }); pics.push(f); const bad = await p.evaluate(audit); console.log(`${z} ${s.split('=')[0]}: ${bad.length ? '\n   ' + bad.slice(0, 14).join('\n   ') : 'ok'}`);
+    }
+    await c.close(); if (pics.length < 2) return; const cols = (z === 'P' || z === 'S') ? Math.min(5, pics.length) : 2, tw = (z === 'P' || z === 'S') ? 300 : 700, q = await b.newPage({ viewport: { width: cols * tw, height: 400 } });
+    await q.setContent(`<body style="margin:0;background:#222;display:grid;grid-template-columns:repeat(${cols},${tw}px)">${pics.map((f) => `<img style="width:${tw - 4}px;margin:2px" src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">`).join('')}`); await q.waitForTimeout(200); await q.screenshot({ path: path.join(out, `sheet-${z}.jpg`), type: 'jpeg', quality: 80, fullPage: true }); await q.close();
+  };
+  for (const z of sizes) await run(z); await b.close();
+})();

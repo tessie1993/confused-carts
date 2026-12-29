@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), { buildSync } = require('esbuild'), assert = require('assert/strict'), fs = require('fs'), path = require('path');
 const OUT = process.argv[2] || '/tmp/input'; fs.mkdirSync(OUT, { recursive: true });
 const js = buildSync({ stdin: { contents: `import {Input} from './src/input.js'; import {Sim,DT} from './src/sim.js'; import {Track} from './src/track.js'; Object.assign(window,{Input,Sim,DT,Track});`, resolveDir: path.join(__dirname, '..') }, bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
-const shot = '/mnt/project-files/confused-carts/shots/01-start-line.png', bg = fs.existsSync(shot) ? `url(data:image/png;base64,${fs.readFileSync(shot).toString('base64')}) center/cover` : '#5d6f9a';
+const shot = process.env.SHOT || '', bg = fs.existsSync(shot) ? `url(data:image/png;base64,${fs.readFileSync(shot).toString('base64')}) center/cover` : '#5d6f9a';
 const page0 = `<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0;height:100%;overflow:hidden;font-family:'DejaVu Serif',serif}#app{position:fixed;inset:0;background:${bg}}</style><div id="app"></div><script>${js}</script><script>
 window.log=[]; window.vib=[]; navigator.vibrate=(v)=>{vib.push(v);return true};
 window.pads=[]; navigator.getGamepads=()=>pads; window.pad=(o={})=>{ const b=Array.from({length:17},(_,i)=>({pressed:(o.b||[]).includes(i),value:(o.b||[]).includes(i)?1:0})); pads=[{index:0,connected:true,mapping:'standard',id:'mock',axes:o.a||[0,0,0,0],buttons:b,vibrationActuator:{playEffect:(...a)=>{log.push('rumble');return Promise.resolve()}}}]; };

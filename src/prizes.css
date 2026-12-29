@@ -53,21 +53,22 @@
 .por .garage .ginfo{height:74u}
 
 /* goals: small wooden plaques on a wall */
-.goalsw .hd .count{font-size:14u;margin-right:6u;white-space:nowrap}
+.goalsw .hd .gcount{font-size:14u;margin-right:6u;white-space:nowrap}
 .goalsw .pg{width:48u;height:46u;display:grid;place-items:center;border-radius:50%;flex:none}.goalsw .pg::after{border-radius:50%}
 .goalsw .pg .ico{width:19u;height:19u;transform:scaleX(-1)}.goalsw .pg.next .ico{transform:none}.goalsw .pg[disabled]{opacity:.35}
 .goalsw .pn{font-size:13u;min-width:34u;text-align:center}
 .wall{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:9u 10u;width:100%;height:100%;max-height:340u;padding:8u 0 3u}
 .cc button.pq{display:flex;align-items:center;gap:9u;min-width:0;min-height:0;padding:4u 10u 4u 8u;border-radius:11u;background:var(--wood);color:#3a1a08;box-shadow:0 0 0 1.6u #7d4210,0 4u 0 rgba(27,10,20,.55),inset 0 1.5u 0 rgba(255,250,220,.8)}
 .pq::before{content:'';position:absolute;top:3u;left:50%;width:6u;height:6u;margin-left:-3u;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c0,#a86a16)}
-.pq .tx{flex:1;min-width:0;display:block}.pq .D{display:block;font-size:12.5u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pq p{font-size:11u;line-height:1.15}
+.pq .tx{flex:1;min-width:0;display:block}.pq .D{display:block;line-height:1.25;font-size:12.5u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pq p{font-size:11u;line-height:1.15}
 .pq .pbar i{background:#8a5a2c}
 .pq .ok{display:flex;align-items:center;gap:4u;font-size:11u;color:#8c1408;margin-top:1u}.pq .ok .ico{width:13u;height:13u}
 .cc button.pq.done{background:var(--paper)}
 .cc button.pq.secret{filter:brightness(.75) saturate(.7)}
 .cc:not(.touch) button.pq.foc{background:var(--amber);transform:scale(1.035);z-index:2}
 .por .goalsw .hd .K{display:none}
-.por .wall{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(6,1fr);gap:11u 9u;max-height:640u}
+.por .wall{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(6,1fr);gap:11u 9u;max-height:660u}
+.por .goalsw .bd{align-items:flex-start;padding-top:4u}.por .pq .thumb{width:34u;height:34u}
 .por .cc button.pq,.por button.pq{flex-direction:column;justify-content:center;text-align:center;gap:2u;padding:8u 7u 5u}
 .por .pq .tx{flex:none;width:100%}.por .pq .ok{justify-content:center}
 
@@ -115,7 +116,7 @@
 .cc.por .gbtn{left:var(--sl);right:auto;top:var(--st)}.cc.por .gbtn .K{display:none}
 .cc.por .main .lead .logo{top:-290u}
 /* portrait: the garage's counter is on the menu already, and a won or nearest prize needs the room of the facts */
-.cc.por .goalsw .hd .count{display:none}.cc.por .goalsw .hd .sp{display:block}.cc.por .goalsw .hd{flex-wrap:nowrap;height:48u}
+.cc.por .goalsw .hd{flex-wrap:nowrap;height:48u;gap:6u}.cc.por .goalsw .hd h1{font-size:19u}.cc.por .goalsw .hd .gcount{font-size:11u;margin:0}.cc.por .goalsw .pg{width:40u;height:44u}.cc.por .goalsw .pn{min-width:28u;font-size:11.500u}
 .cc.por .res .sd:has(.next) .facts,.cc.por .res .sd:has(.next) .banner{display:none}
 .g_bumper button.gt{background:linear-gradient(180deg,#fff6dd,#e6c58c)}.cc:not(.touch) .g_bumper button.gt.foc{background:var(--amber)}.g_bumper button.gt.on{background:linear-gradient(180deg,#ffe9a8,#f5a81f)}
 .g_bumper .gt.lock .thumb{opacity:.62;filter:none}

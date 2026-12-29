@@ -65,7 +65,16 @@ export class ConquerLook {
   }
   bubble(c) {
     if (c.bubble) return c.bubble; const cv = canvas(512, 220), tex = texture(cv), mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true });
-    this.stage.own.push(mat, tex); const s = (c.bubble = new THREE.Sprite(mat)); s.center.set(0.5, 0); s.renderOrder = 9; s.userData.noCast = true; s.userData.cv = cv; c.R.m.root.add(s); return s;
+    this.stage.own.push(mat, tex); const s = (c.bubble = new THREE.Sprite(mat)); s.center.set(0.5, 0); s.renderOrder = 9; s.userData.noCast = true; s.userData.cv = cv; s.onBeforeRender = (_r, _s, cam) => (this.cam = cam); c.R.m.root.add(s); return s;
+  }
+  // A sentence that runs off the picture or under the buttons is not shown at all.
+  whole(s) {
+    const cam = this.cam; if (!cam) return true; s.updateWorldMatrix(true, false);
+    const m = s.matrixWorld.elements, k = Math.hypot(m[0], m[1], m[2]), v = this.v3 ||= new THREE.Vector3();
+    v.setFromMatrixPosition(s.matrixWorld).applyMatrix4(cam.matrixWorldInverse); if (v.z > -1) return false;
+    const x = v.x, y = v.y, z = v.z;
+    for (const [dx, dy] of [[-0.5, 0], [0.5, 1]]) { v.set(x + dx * k, y + dy * k * (s.scale.y / s.scale.x), z).applyMatrix4(cam.projectionMatrix); if (Math.abs(v.x) > 0.96 || v.y < -0.45 || v.y > 0.8) return false; }
+    return true;
   }
   say(c, t) {
     const r = c.R.r, id = c.R.r.char.id, line = shout(id, 'joined', (this.sim.seed || 1) + r.i * 71 + ++this.n); if (!line) return;
@@ -94,7 +103,7 @@ export class ConquerLook {
       } else { c.boss = -1; if (c.flag) c.flag.visible = false; }
       if (c.bubble) {
         const age = T - c.said; c.bubble.visible = follows && seen && age >= 0 && age < 2.2 && far < 90;
-        if (c.bubble.visible) { const k = Math.min(1, age * 7) * big * (focus.boss === r.i ? 0.8 : 1); c.bubble.scale.set(6.6 * k, 2.84 * k, 1); c.bubble.position.set(mine ? (r.gangNo & 1 ? 1.6 : -1.6) : 0, mine ? 4.6 : 6.3, 0); }
+        if (c.bubble.visible) { const k = Math.min(1, age * 7) * big * (focus.boss === r.i ? 0.8 : 1); c.bubble.scale.set(6.6 * k, 2.84 * k, 1); c.bubble.position.set(mine ? (r.gangNo & 1 ? 1.6 : -1.6) : 0, mine ? 4.6 : 6.3, 0); c.bubble.visible = this.whole(c.bubble); }
       }
     }
     // in the mode: a grain of rice hops from every follower to the boss, so anybody can see where the points come from

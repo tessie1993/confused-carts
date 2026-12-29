@@ -89,9 +89,11 @@ class Wave {
 
 /* ---------- on the race display ---------- */
 const CSS = `@media (orientation:landscape){.hud:has(.boss-hud) ~ .toasts{top:40px}}
-.boss-hud{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);translate:-50% 0;display:flex;gap:5px;white-space:nowrap;pointer-events:none;font:700 11px/1 Kaisei,serif;color:#fff1c9}
-.boss-hud div{display:flex;align-items:center;gap:1px;background:#141528e6;border:1.5px solid #ffba32;border-radius:4px;padding:2px 4px}.boss-hud b{margin-right:3px}.boss-hud svg{width:12px;height:15px;transition:transform .35s cubic-bezier(.3,1.8,.5,1),opacity .35s}.boss-hud svg.gone{transform:translateY(4px) rotate(55deg) scale(.7);opacity:.18}
-.hud:has(.h-card.on) .boss-hud{top:calc(env(safe-area-inset-top,0px) + 62 * var(--u))}.por .hud .boss-hud{top:calc(env(safe-area-inset-top,0px) + 224 * var(--u))}
+.boss-hud{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);translate:-50% 0;display:flex;gap:6px;white-space:nowrap;pointer-events:none;font:700 11px/1 Kaisei,serif;color:#fff1c9}
+.boss-hud div{display:flex;align-items:center;gap:1px;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%),rgba(38,28,82,.92);box-shadow:0 0 0 1.5px #f0bb55,0 0 0 2.5px #7d3a0c,0 3px 7px rgba(18,8,34,.45);border-radius:9px;padding:2px 6px}.boss-hud b{margin-right:3px;text-shadow:0 1px 1px #141528}.boss-hud svg{width:12px;height:15px;transition:transform .35s cubic-bezier(.3,1.8,.5,1),opacity .35s}.boss-hud svg.gone{transform:translateY(4px) rotate(55deg) scale(.7);opacity:.18}
+.hud:has(.h-card.on) .boss-hud{top:calc(env(safe-area-inset-top,0px) + 62 * var(--u))}
+.por .hud:has(.boss-hud) .boss-hud{left:auto;right:10px;translate:none;flex-direction:column;align-items:flex-end;top:calc(env(safe-area-inset-top,0px) + 248 * var(--u))}
+.por .hud:has(.boss-hud) .h-warns .wn.front{top:calc(env(safe-area-inset-top,0px) + 330 * var(--u))}
 .boss-card{position:absolute;left:0;right:0;bottom:12%;text-align:center;pointer-events:none;font:800 34px/1.15 Kaisei,serif;color:#fff1c9;text-shadow:0 3px 0 #141528,2px 2px 0 #141528,-2px 2px 0 #141528,2px -2px 0 #141528,-2px -2px 0 #141528}.boss-card small{display:block;font-size:17px;color:#ffba32}`;
 const face = (i) => { const [c, mood] = MOODS[i], ink = i === 4 || i === 1 ? '#fff' : '#141528', m = mood === 'oh' ? '<circle cx="10" cy="17" r="2.4" fill="none"/>' : `<path fill="none" d="M6 ${mood === 'sad' || mood === 'cross' ? 18 : 16}q4 ${mood === 'sad' || mood === 'cross' ? -4 : 4} 8 0"/>`;
   return `<svg viewBox="0 0 20 24"><ellipse cx="10" cy="12" rx="9" ry="11" fill="#${c.toString(16).padStart(6, '0')}" stroke="#ffba32" stroke-width="1.600"/><g stroke="${ink}" stroke-width="1.700" stroke-linecap="round"><path d="M6 ${mood === 'cross' ? 8 : 10}l3 ${mood === 'cross' ? 2 : 0}M14 ${mood === 'cross' ? 8 : 10}l-3 ${mood === 'cross' ? 2 : 0}"/>${m}</g></svg>`; };

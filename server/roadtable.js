@@ -22,7 +22,7 @@ export const ROADS = {
   fireworks: [2750, 23.4],
   volcano: [3100, 31.9],
   moon: [2800, 27.8],
-  ghost: [2900, 29.6],
+  ghost: [2900, 29.8],
   palace: [3400, 34.9],
 };
 export const PRINTS = ['sunset', 'night', 'winter', 'storm', 'dawn', 'noon', 'ember', 'aurora'];

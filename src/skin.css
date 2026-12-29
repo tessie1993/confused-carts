@@ -81,7 +81,7 @@
 .st .pips b{transform:none;border-radius:5u;background:#120d30;box-shadow:var(--dent)}
 .st .pips b.on{background:var(--amber);box-shadow:inset 0 1.5u 0 rgba(255,255,255,.75),0 1.5u 3u rgba(18,8,34,.5)}
 .ab{padding:5u 12u 6u 7u}.ab .pic{width:50u;height:50u}
-.six button{padding:4u}.six button .crest{opacity:1;filter:saturate(.62) brightness(.72);transition:filter .15s}
+.six button{padding:4u}.six button .crest{opacity:1;filter:saturate(.92) brightness(.97);transition:filter .15s}
 .six button.sel .crest{filter:none;box-shadow:0 0 0 2.4u #fff3cf,0 0 0 4u #d6871b,0 0 16u rgba(255,196,84,.75)}
 .six button.sel::after{display:none}
 .cart .turn{width:50u;height:50u;margin-top:-25u;border-radius:50%;filter:none;background:radial-gradient(circle at 36% 24%,rgba(255,255,255,.65),transparent 42%),var(--red);box-shadow:0 0 0 2.2u #ffd36a,0 0 0 3.4u #7d3a0c,var(--low)}
@@ -134,8 +134,9 @@
 .story .say::before{display:none}.story .say{z-index:2}
 .crest.em svg{position:absolute;inset:8%;width:84%;height:84%}
 .story .who.em{display:grid;place-items:center}.story .who.em .crest{width:176u;height:176u;box-shadow:0 0 0 4u #ffd36a,0 0 0 7u #7d3a0c,0 10u 16u rgba(18,8,34,.5)}
-.story .top>span:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:0 10u}.story .aim2{flex-basis:100%;font-size:13u;text-shadow:0 1u 3u #140a24}.aim2 b{color:#ffd36a;margin-right:7u}
+.story .top .tt{display:flex;flex-wrap:wrap;align-items:center;gap:0 10u;min-width:0}.story .aim2{margin:3u auto 0 0;flex:0 1 auto;width:100%;width:fit-content;font-size:13u;line-height:1.3;padding:3u 11u 4u;border-radius:11u;background:rgba(24,14,48,.84);box-shadow:0 0 0 1.4u rgba(230,174,72,.75),0 4u 8u rgba(18,8,34,.4);text-shadow:0 1u 2u #140a24}.story .top .tt::after{content:'';order:1;flex-basis:100%}.story .aim2{order:2}.aim2 b{color:#ffd36a;margin-right:7u}
 .story .ask{position:absolute;z-index:3;right:var(--sr);bottom:calc(var(--sb) + 130u);display:flex;gap:10u;justify-content:flex-end}.story .ask .btn{min-width:120u}.story.asks .more{display:none}.story.asks{cursor:default}
+.camp .tab:not(.sel){border-radius:21u;background:linear-gradient(180deg,rgba(74,62,130,.85),rgba(30,22,66,.85));box-shadow:inset 0 0 0 1.4u rgba(230,174,72,.8),0 3u 6u rgba(18,8,34,.4)}
 .camp .aim{font-size:14u;text-align:center;margin:0 0 -6u;color:#ffe9b8;text-shadow:0 1u 3u #140a24}
 .story .tag{border-radius:17u;background:var(--shine) 0 0/100% 100%,var(--red);box-shadow:0 0 0 2u #ffd36a,0 0 0 3.2u #7d3a0c,0 5u 9u rgba(18,8,34,.45)}
 
@@ -152,7 +153,7 @@
 /* records */
 .pick.nt{border-radius:15u}.pick .step .v small{color:#ffd36a}
 .rk .crest:not(.fc){border-radius:50%;background:rgba(160,100,40,.16)}
-.rk.p1 .t,.rk.p1 .K{color:#c9281a}
+.rk.n1 .t,.rk.n1 .K{color:#c9281a}
 .empty div{border-radius:14u;box-shadow:0 0 0 1.6u #d79a3c,var(--low)}.empty .D{box-shadow:none;border-radius:0}
 
 /* online */
@@ -255,3 +256,17 @@
 .por .posters{flex-direction:column;gap:10u}.por .po{flex:1 1 0;flex-direction:row;align-items:stretch;max-width:none;margin:0;min-height:0}.por .po.sel{transform:none}
 .por .po .art{flex:0 0 128u}.por .po .dio{inset:-5u -8u -5u 2u}.por .po .cap{flex:1;min-height:0;margin:11u 11u 11u 10u;display:flex;flex-direction:column;justify-content:center;padding:8u 13u}.por .po .cap .D{font-size:17u}.por .po .cap p{font-size:12u}.por .po .seal{left:5u;top:5u}
 .por .road .bd{gap:16u}
+/* a soft dark behind the header of the cart and the garage, so it reads over the bright stand */
+.cart::before,.garage::before{content:'';position:absolute;left:0;top:0;width:520u;max-width:100%;height:112u;background:radial-gradient(100% 100% at 0 0,rgba(18,8,34,.92),rgba(18,8,34,.78) 52%,rgba(18,8,34,0));pointer-events:none;z-index:1}
+.por .cart::before,.por .garage::before{width:100%;height:96u;background:linear-gradient(180deg,rgba(18,8,34,.9),rgba(18,8,34,.68) 55%,rgba(18,8,34,0))}
+/* the browser cannot save */
+.main .nosave{background:rgba(18,8,34,.8);border-radius:8u;padding:3u 7u}
+.nosave{margin:0;font-size:11u;line-height:1.3;color:#ffe2b0;text-shadow:0 1u 2u rgba(18,8,34,.95),0 0 6u rgba(18,8,34,.9)}
+.main .nosave{position:absolute;right:var(--sr);top:calc(var(--st) + 108u);max-width:210u;text-align:right;z-index:2}
+.por .main .nosave{left:var(--sl);top:calc(var(--st) + 53u);max-width:none;text-align:center;font-size:10.500u}
+.opt .tray .nosave{margin:8u 0 2u;text-align:center;text-shadow:none;opacity:.85}
+/* upright: the records tabs stay on the screen */
+.por .recs .hd{gap:7u}.por .recs .hd h1{font-size:18u}.por .recs .tab{font-size:11.500u;padding:0 5u}
+/* a driver nobody has met yet stays inside the coin; on a phone held upright the road's Japanese name makes room for its icon */
+.six button.no .crest.fc{overflow:hidden}
+.por .recs .pick[data-a="roads:rec"] .v small{display:none}

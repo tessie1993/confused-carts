@@ -11,7 +11,7 @@ import { Field, PAT, Shape, coat, curve, outline, palette, place } from './shape
 import { adopt } from './materials.js';
 import { Studio } from './still.js';
 import { hero, models, propMat } from './props.js';
-import { makeBumper, ringAt, BUMPER_IDS } from './bumpers.js';
+import { makeBumper, bumperToken, BUMPER_IDS } from './bumpers.js';
 import { extraEmblems } from './emblems2.js';
 import { PORTRAITS, portrait } from './portraits.js';
 
@@ -74,7 +74,7 @@ const HEAD = ['head', 'jaw', 'crestL', 'crestR', 'hat'], alone = (m, bones) => {
 const MAKE = {
   face(G, id) {
     const m = racer(G, id); alone(m, HEAD); const B = m.rig.bones; for (const b in B) B[b].rotation.set(0, 0, 0); B.neck.rotation.x = 0.04;
-    return { az: -21, el: 5, fov: 18, box: [-0.98, -1.0, 0.98, 0.98], key: [-0.05, 0.55, 0.85], back: [-0.9, 0.7, -0.6], rim: 4.5, sun: 3.9, exposure: 1.28 };
+    return { az: -21, el: 5, fov: 18, box: id === 'rabbit' ? [-0.86, -0.96, 0.86, 0.76] : [-0.98, -1.0, 0.98, 0.98], key: [-0.05, 0.55, 0.85], back: [-0.9, 0.7, -0.6], rim: 4.5, sun: 3.9, exposure: 1.28 };
   },
   cart(G, id) {
     racer(G, id, { steer: 0.7, v: 40, roll: 0 });
@@ -299,8 +299,8 @@ MAKE.bust = (G, id) => {
 };
 
 /* ---------- bumpers on their own, for the garage and the goals ---------- */
-// Close up on the front corner, where each ring shows what it is made of; the whole loop would be a thin line in a small tile.
-MAKE.bump = (G, id) => { const m = makeBumper(id, {}, 2); fine(m.material); G.extra = [m.material]; G.mesh(m.geometry, m.material, {}, false); const c = ringAt(0.1), mark = new THREE.Mesh(new THREE.SphereGeometry(1.25, 12, 8).translate(...c)); mark.geometry.computeBoundingSphere(); G.extra.push(mark.geometry, mark.material); return { az: 38, el: 34, fov: 22, rim: 2, fit: [mark], box: [-0.96, -0.96, 0.96, 0.96], size: 4 }; };
+// The whole ring, made small and round for the picture (the true loop would be a thin line in a small tile), seen from above.
+MAKE.bump = (G, id) => { const m = makeBumper(id, {}, 2), g = bumperToken(id); fine(m.material); G.extra = [m.material, g]; G.mesh(g, m.material, {}, false); return { az: 24, el: 50, fov: 20, rim: 2, box: [-0.96, -0.96, 0.96, 0.96], size: 4 }; };
 
 /* ---------- roads: a table-top island in a lacquer tray, with the true road on it ---------- */
 const [ASPH, SEA2, MOSS, BARK, SAKU] = [STORM, SILVER, PURPLE, ROPE, PINK]; // these finishes look different on the island

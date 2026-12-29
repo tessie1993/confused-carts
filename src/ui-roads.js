@@ -21,7 +21,7 @@ export const RoadScreens = {
       <span class="cap"><span class="D">${L.name}</span><span class="l1"><span class="K">${L.jp}</span><b class="tag">${tagOf(id)}</b></span><span class="l2"><i style="background:${hex(p.sky[1])}"></i>${p.name}</span><span class="l3"><span>${kmOf(id)}</span><span class="best">${best ? 'Best ' + clock(best) : 'No time'}</span></span></span><span class="seal hanko">${icon('check')}</span></button>`;
   },
   _cups(shown) {
-    return `<div class="cups">${CUPS.map((c) => `<button class="cup ${c.id === shown.id ? 'sel' : ''}" data-f data-a="cup:${c.id}" aria-label="${c.name}"><span class="K">${c.jp}</span><span class="K sh">${c.jp.slice(0, 2)}</span><span class="D">${c.name}</span></button>`).join('')}</div>`;
+    return `<div class="cups">${CUPS.map((c) => `<button class="cup ${c.id === shown.id ? 'sel' : ''}" data-f data-a="cup:${c.id}" aria-label="${c.name}"><span class="K">${c.jp}</span><span class="D">${c.name}</span></button>`).join('')}</div>`;
   },
   /** `set` is the side column of the race setup; without it this is a plain picker. */
   _roadScreen(set, head) {
