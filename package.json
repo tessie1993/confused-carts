@@ -1,0 +1,30 @@
+{
+  "name": "confused-carts",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "^6.0.0",
+    "@fontsource/kaisei-tokumin": "^6.0.0",
+    "@fontsource/potta-one": "^6.0.0",
+    "@fontsource/rampart-one": "^6.0.0",
+    "@fontsource/reggae-one": "^6.0.0",
+    "@fontsource/yuji-boku": "^6.0.0",
+    "@fontsource/yusei-magic": "^6.0.0",
+    "@fontsource/zen-antique": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "1.3.0",
+    "three": "^0.188.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "inkjs": "2.4.1",
+    "tracery-grammar": "2.8.4"
+  }
+}

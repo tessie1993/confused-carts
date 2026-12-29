@@ -1,0 +1,11 @@
+// The people without a browser. node test/folk.mjs out.png '{"who":[0,1,"narrator","crow"],"views":["front","back"],"cell":260,"q":1,"detail":2,"head":false}'
+import { load, painter } from './soft.mjs';
+const [out = '/tmp/folk.png', opt = '{}'] = process.argv.slice(2), { who = [0, 1, 2, 3, 4, 5, 6, 7], views = ['front', 'back'], cell = 260, q = 1, detail = 2, head = false } = JSON.parse(opt);
+const { THREE, folk, cast, shapesReady, models } = await load(`export { folk, cast } from './src/look/folk.js'; export { models } from './src/look/props.js'; export { shapesReady } from './src/look/shape.js';`); await shapesReady; const Sheet = painter(THREE);
+const VIEW = { front: [-0.45, 0.2, -1], back: [0.4, 0.35, 1], side: [1, 0.1, -0.1], face: [0, 0.05, -1] }, COL = [0xd8486a, 0x3a62b4, 0x2f9a90, 0xe8a23a, 0xc23a2a, 0x6f9a4a, 0x7a5aa0, 0x3f8a6a], W = cell * 2, S = new Sheet(W * who.length, W * views.length), say = [];
+who.forEach((id, i) => {
+  const t0 = performance.now(), g = typeof id === 'number' ? folk(id, { q }).near : id.startsWith?.('old') ? models.people(+id.slice(3), { q }).near : id.startsWith?.('far') ? folk(+id.slice(3), { q }).far : cast(id, detail), ms = performance.now() - t0, K = g.attributes.color, tint = new THREE.Color(COL[i % 8]), c = new Float32Array(K.count * 3); for (let j = 0; j < K.count; j++) { const a = K.getW(j); for (let e = 0; e < 3; e++) c[j * 3 + e] = a > 0 ? [tint.r, tint.g, tint.b][e] * a : K.getComponent(j, e) ** 2; }
+  const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.8 })); for (const a of ['position', 'normal']) m.geometry.setAttribute(a, g.attributes[a]); m.geometry.setIndex(g.index); m.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); say.push(`${id}: ${g.index.count / 3} tris ${Math.round(ms)} ms`);
+  views.forEach((v, r) => { const e = new THREE.Vector3(...VIEW[v]).normalize(), h = head ? 1.0 : 1.75, y = head ? 2.1 : 1.5, cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100); cam.position.copy(e).multiplyScalar(h / Math.tan(Math.PI / 18)).add(new THREE.Vector3(0, y, 0)); cam.lookAt(0, y, 0); S.draw(m, cam, i * W, r * W, W); });
+});
+S.half().save(out); console.log(say.join('\n'), out);

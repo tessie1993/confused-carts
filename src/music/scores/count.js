@@ -1,0 +1,9 @@
+// Countdown. 60 bpm, so one beat is one second: rumble on 0, hits on 1, 2 and 3, GO on bar 1 beat 0 (4.0 s). No key of its own, open fifth on A. All layer 'base'.
+import { Piece, mel, grid, hit, at, cresc } from '../theory.js';
+const P = new Piece({ id: 'count', bpm: 60, key: 'A open', tail: 1.5, loop: [0, 2], form: [['count', 1, 0.6], ['go', 1, 1]] }), L = 'base';
+const od = P.part('odaiko', L, 1, 0), ens = P.part('taiko_ens', L, 0.9, 0.1), clap = P.part('hyoshigi', L, 0.6, 0.2), sh = P.part('shime', L, 0.4, -0.2), im = P.part('impact', L, 0.7, 0), gong = P.part('gong', L, 0.7, 0), cym = P.part('cymbal', L, 0.5, 0), ris = P.part('riser', L, 0.4, 0), sp = P.part('strings_spic', L, 0.6, 0.2), lb = P.part('brass_lo', L, 0.7, 0), hn = P.part('horns', L, 0.7, -0.2), yell = P.part('choir_shout', L, 0.8, 0), cel = P.part('strings_lo', L, 0.5, 0);
+cel(0, cresc(mel('A2:3.6~', { v: 0.55 }), 0.7, 0.7)); od(0, mel('A1:.9', { v: 0.45 }).map((e) => ({ ...e, m: 33, a: 'tr' })));
+for (const b of [1, 2, 3]) { const v = 0.72 + b * 0.08; od(0, at(b, hit(33 + b, 0.9, v, 'ac'))); clap(0, at(b, hit(80, 0.3, v))); lb(0, at(b, hit(['A2', 'Bb2', 'C3'][b - 1], 0.3, v - 0.1, 'ac'))); sp(0, at(b, hit(['A3', 'Bb3', 'C4'][b - 1], 0.25, v - 0.1, 'ac'))); if (b > 1) od(0, at(b + 0.5, hit(33 + b, 0.4, 0.4))); }
+sh(0, at(2.5, grid('o.o.', 66, { step: 0.125 }))); sh(0, at(3, cresc(grid('.ooxxxXX', 66, { step: 0.125, v: 0.95 }), 0.7, 1.1))); ris(0, hit(45, 4, 0.8)); clap(0, at(3.5, grid('x.xx', 80, { step: 0.125, v: 0.7 })));
+for (const p of [[od, 36, 1], [ens, 42, 1], [im, 36, 1]]) p[0](1, hit(p[1], 2, p[2], 'ac')); gong(1, hit(38, 4, 0.8)); cym(1, hit(60, 3, 0.95)); yell(1, hit(57, 1, 1, 'yo')); lb(1, hit('A2', 1.2, 0.95, 'ac')); lb(1, hit('E3', 1.2, 0.9, 'ac')); hn(1, hit('A3', 1.2, 0.9, 'ac')); hn(1, hit('E4', 1.2, 0.9, 'ac')); sp(1, hit('A4', 0.3, 0.9, 'ac')); ens(1, at(0.75, grid('X.XX', 42, { step: 0.125, v: 0.8 })));
+export default P.done();

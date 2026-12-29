@@ -1,0 +1,20 @@
+// Every piece of the soundtrack by id.
+import title from './scores/title.js';
+import menu from './scores/menu.js';
+import count from './scores/count.js';
+import eight from './scores/eight.js';
+import river from './scores/river.js';
+import spine from './scores/spine.js';
+import final from './scores/final.js';
+import victory from './scores/victory.js';
+import defeat from './scores/defeat.js';
+import soup from './scores/soup.js';
+import boss from './scores/boss.js';
+import seasons from './scores/seasons.js';
+import big from './scores/big.js';
+import dark from './scores/dark.js';
+import nowhere from './scores/nowhere.js';
+import ring from './scores/ring.js';
+import story from './scores/story.js';
+import garage from './scores/garage.js';
+export const SCORES = { title, menu, count, eight, river, spine, final, victory, defeat, soup, boss, seasons, big, dark, nowhere, ring, story, garage };

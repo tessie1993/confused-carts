@@ -1,0 +1,17 @@
+// The picture on the home screen: a driver from the game's own photo studio, large, before the sunset. node web/icon.mjs [driver] [folder]
+import { build } from 'esbuild'; import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+const { chromium } = createRequire(import.meta.url)('playwright'), here = import.meta.dirname, src = path.join(here, '../src/look'), who = process.argv[2] || 'fox', out = process.argv[3] || path.join(here, 'pics');
+const code = `import * as THREE from 'three'; import { installLook, setPrint, setTier } from '${src}/materials.js'; import { Studio } from '${src}/still.js'; import { shapesReady } from '${src}/shape.js'; import { Gallery } from '${src}/gallery.js';
+window.go = async (who) => { await shapesReady; installLook(); setTier(2); setPrint('sunset');
+  const g = new Gallery(new THREE.WebGLRenderer({ antialias: false }), 2), st = (g.st = new Studio(g.r, { front: 2.2 })), shoot = st.shoot.bind(st), K = 6; let pic;
+  st.shoot = (set, o) => (pic = shoot(set, { ...o, w: o.w * K, h: o.h * K, ss: 1.5 })); st.url = async () => ''; await g.want('face:' + who);
+  const c = pic.canvas, w = c.width, d = c.getContext('2d').getImageData(0, 0, w, c.height).data; let x0 = w, x1 = 0, y0 = w, y1 = 0; for (let y = 0; y < c.height; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // fill: how much of the square the head takes. A maskable picture may be cut to a circle, so there it is smaller.
+  const draw = (S, fill, round) => { const o = document.createElement('canvas'); o.width = o.height = S; const q = o.getContext('2d'); q.imageSmoothingQuality = 'high'; if (round) { q.beginPath(); q.roundRect(0, 0, S, S, S * 0.22); q.clip(); }
+    const sky = q.createLinearGradient(0, 0, 0, S); [[0, '#2c2f66'], [0.45, '#9a4f86'], [0.75, '#f07f63'], [1, '#ffc065']].forEach((s) => sky.addColorStop(...s)); q.fillStyle = sky; q.fillRect(0, 0, S, S);
+    const sun = q.createRadialGradient(S * 0.5, S * 0.42, 0, S * 0.5, S * 0.46, S * 0.4); sun.addColorStop(0, '#ff6a4a'); sun.addColorStop(0.96, '#d92f22'); sun.addColorStop(1, 'rgba(217,47,34,0)'); q.fillStyle = sun; q.fillRect(0, 0, S, S);
+    const k = (S * fill) / Math.max(x1 - x0, y1 - y0), W = (x1 - x0) * k, H = (y1 - y0) * k; q.shadowColor = 'rgba(20,21,40,.55)'; q.shadowBlur = S * 0.05; q.shadowOffsetY = S * 0.02; q.drawImage(c, x0, y0, x1 - x0, y1 - y0, (S - W) / 2, (S - H) / 2, W, H); return o.toDataURL('image/png').split(',')[1]; };
+  return { 'icon-512.png': draw(512, 0.86, true), 'icon-192.png': draw(192, 0.86, true), 'mask-512.png': draw(512, 0.66), 'touch-180.png': draw(180, 0.8), 'icon-48.png': draw(48, 0.94, true) }; };`;
+const r = await build({ stdin: { contents: code, resolveDir: path.join(here, '..') }, bundle: true, format: 'iife', write: false, loader: { '.css': 'text' }, define: { __MUSIC_CODE__: '""' } });
+const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.setContent('<body>'); await p.addScriptTag({ content: r.outputFiles[0].text });
+const all = await p.evaluate((w) => window.go(w), who); await b.close(); fs.mkdirSync(out, { recursive: true }); for (const f in all) fs.writeFileSync(path.join(out, f), Buffer.from(all[f], 'base64')); console.log(who, Object.keys(all).join(' '));

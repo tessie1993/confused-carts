@@ -1,0 +1,2 @@
+// The picture on the link: node test/thumb.cjs out.png
+const { chromium } = require('playwright'); (async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 630 } }); await p.goto('file://' + require('path').resolve(__dirname, '../dist/confused-carts.html')); await p.waitForFunction('window.CC&&window.CC.ready'); await p.waitForTimeout(6000); await p.screenshot({ path: process.argv[2] }); await b.close(); })();

@@ -1,0 +1,7 @@
+{
+  "name": "confused-carts-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node dev.mjs", "worker": "npx wrangler@4 dev --local", "deploy": "npx wrangler@4 deploy" },
+  "dependencies": { "ws": "^8.23.4" }
+}

@@ -1,0 +1,2 @@
+import globals from 'globals';
+export default [{ files: ['**/*.js', '**/*.mjs'], linterOptions: { reportUnusedDisableDirectives: false }, languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser, ...globals.worker, ...globals.node, __MUSIC_CODE__: 'readonly', __VERSION__: 'readonly', WebSocketPair: 'readonly', WebSocketRequestResponsePair: 'readonly' } }, rules: { 'no-undef': 'error', 'no-dupe-keys': 'error', 'no-duplicate-case': 'error', 'no-redeclare': 'error', 'no-unreachable': 'warn', 'no-dupe-class-members': 'error' } }];

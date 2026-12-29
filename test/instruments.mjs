@@ -1,0 +1,29 @@
+// Renders every instrument to wav and measures it. node test/instruments.mjs [name ...] [--quick]
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { INSTRUMENTS, renderNote, clearCache } from '../src/music/instruments.js';
+import { fft, loud, peak } from '../src/music/dsp/voices.js';
+const sr = 44100, out = '/tmp/w2/music/inst/', args = process.argv.slice(2), quick = args.includes('--quick'), pick = args.filter((a) => a[0] !== '-'); mkdirSync(out, { recursive: true });
+export function wav(file, L, R, rate = sr) { const n = L.length, b = Buffer.alloc(44 + n * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40); for (let i = 0; i < n; i++) { b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767))), 44 + i * 4); b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767))), 46 + i * 4); } writeFileSync(file, b); }
+const spec = (x, at, N) => { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = (x[at + i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); fft(re, im); return Float64Array.from({ length: N / 2 }, (_, i) => re[i] * re[i] + im[i] * im[i]); };
+function measure(o, midi, dur, tone) {
+  const N = 8192, m = o.L.map((v, i) => (v + o.R[i]) / 2), pk = peak(o.L, o.R); let e = 0, c = 0; const S = spec(m, 0, N); for (let i = 1; i < N / 2; i++) { e += S[i]; c += S[i] * i; }
+  const w = 441, E = []; for (let i = 0; i + w < m.length; i += w) { let s = 0; for (let j = 0; j < w; j++) s += m[i + j] ** 2; E.push(Math.sqrt(s / w)); } const mx = Math.max(...E), k = E.indexOf(mx); let q = E.length - 1; while (q > k && E[q] < mx * 0.1) q--; // last moment above -20 dB
+  let hiE = 0; for (let i = Math.round(300 * N / sr); i < N / 2; i++) hiE += S[i]; const mid = 10 * Math.log10(hiE / e); // share above 300 Hz, all that a phone speaker gives
+  let fold = null; if (tone && o.L.length > 20000) { const f0 = 440 * 2 ** ((midi - 69) / 12), F = spec(m, 6000, N), z = f0 * 0.8 * N / sr | 0; let a = 1e-20, b = 0; for (let i = 0; i < N / 2; i++) { if (i > 40 * N / sr && i < z) a = Math.max(a, F[i]); b = Math.max(b, F[i]); } fold = 10 * Math.log10(a / b); } // folded partials would show up below the lowest one
+  return { mid, pk, cen: c / e * sr / N, dec: (q - k) / 100, fold, at: k / 100, len: m.length / sr };
+}
+let bad = 0; const say = (ok, t) => { if (!ok) { bad++; console.log('FAIL ' + t); } };
+for (const [name, I] of Object.entries(INSTRUMENTS)) {
+  if (pick.length && !pick.includes(name)) continue; clearCache(); const tone = I.arts.includes('sl') && name !== 'riser', P = [I.lo + (I.hi - I.lo) * 0.15, (I.lo + I.hi) / 2, I.lo + (I.hi - I.lo) * 0.85].map(Math.round), one = [], ms = [], rows = []; let base = I.arts[0];
+  const get = (q) => { const t = performance.now(), o = renderNote(name, { sr, ...q }); ms.push(performance.now() - t); let s = 0; for (const x of o.L) s += x; say(!o.L.some((x) => !Number.isFinite(x)) && o.L.length > 200 && peak(o.L, o.R) <= 1.0001, `${name} ${JSON.stringify(q)} finite, not silent, no clip`); say(Math.abs(s / o.L.length) < 0.01, `${name} dc`); return o; };
+  for (const midi of P) for (const vel of quick ? [0.8] : [0.3, 0.6, 1]) { const o = get({ midi, vel, dur: 0.9, art: base }); one.push(o); rows.push([midi, vel, measure(o, midi, 0.9, tone)]); }
+  const arts = I.arts.slice(1).map((art) => { const o = get({ midi: P[1], vel: 0.85, dur: art === 'st' ? 0.15 : 1, art, to: P[1] + 2 }); one.push(o); return art + ' ' + measure(o).dec.toFixed(2); });
+  const T = [0, 3, 5, 7, 10, 7, 5, 3], ph = T.map((s, i) => get({ midi: P[1] + (tone || name === 'bells' ? s : 0), vel: [0.9, 0.5, 0.7, 0.6, 1, 0.6, 0.7, 0.8][i], dur: i === 7 ? 1.4 : 0.32, art: name === 'choir_shout' ? I.arts[i & 3] : i === 7 ? base : base, seed: i }));
+  const gap = 0.25, total = one.reduce((a, o) => a + o.L.length + gap * sr, 0) + 6 * sr, L = new Float32Array(Math.ceil(total)), R = new Float32Array(L.length); let at = 0; const put = (o, a) => { a |= 0; for (let i = 0; i < o.L.length && a + i < L.length; i++) { L[a + i] += o.L[i] * 0.8; R[a + i] += o.R[i] * 0.8; } };
+  for (const o of one) { put(o, at); at += o.L.length + gap * sr; } ph.forEach((o, i) => put(o, at + i * 0.33 * sr)); wav(out + name + '.wav', L, R);
+  const mid = rows.filter((x) => x[0] === P[1]); let corr = 0; { const o = one[Math.min(4, one.length - 1)]; let a = 0, b = 0, c = 0; for (let i = 0; i < o.L.length; i++) { a += o.L[i] * o.R[i]; b += o.L[i] ** 2; c += o.R[i] ** 2; } corr = a / Math.sqrt(b * c); }
+  const lo = mid[0][2], hi = mid[mid.length - 1][2]; if (!quick && !['riser', 'choir_shout', 'hats', 'kick', 'pad', 'sub', 'impact'].includes(name)) say(hi.cen > lo.cen * 1.04, `${name} louder is brighter (${lo.cen | 0} -> ${hi.cen | 0})`);
+  if (tone && name !== 'pad') for (const x of rows) say(x[2].fold == null || x[2].fold < (name === 'koto' ? -20 : -30), `${name} ${x[0]} v${x[1]} energy below the lowest partial ${x[2].fold?.toFixed(0)} dB`);
+  console.log(`${name.padEnd(13)} ms ${(ms.reduce((a, b) => a + b) / ms.length).toFixed(1).padStart(6)}  pk ${hi.pk.toFixed(2)}  cen ${rows.map((x) => x[2].cen | 0).join(' ')}  at ${hi.at.toFixed(2)}  -20dB ${rows.filter((x) => x[1] === rows[rows.length - 1][1]).map((x) => x[2].dec.toFixed(2)).join(' ')}  below ${rows.map((x) => x[2].fold == null ? '-' : x[2].fold.toFixed(0)).join(' ')}  corr ${corr.toFixed(2)}  >300Hz ${mid.map((x) => x[2].mid.toFixed(0)).join(' ')} dB  | ${arts.join(', ')}`);
+}
+console.log(bad ? `${bad} checks failed` : 'all checks passed'); process.exitCode = bad ? 1 : 0;

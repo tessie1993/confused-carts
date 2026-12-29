@@ -1,0 +1,21 @@
+name = "confused-carts"
+main = "worker.js"
+compatibility_date = "2026-05-01"
+workers_dev = true
+
+# The game page itself. Files are free and unlimited, only rooms and records reach the code.
+[assets]
+directory = "./public"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "HubDO"
+
+# SQLite-backed classes are the only kind the free plan offers.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO", "HubDO"]
