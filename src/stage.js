@@ -496,9 +496,9 @@ export class ChaseCam {
     if (cut) this.up.copy(this.v); else this.up.lerp(this.v, 1 - Math.exp(-(full > 0.05 ? 14 : 8) * dt)).normalize(); this.c.up.copy(this.up); this.c.lookAt(a.x, a.y, a.z);
     // tall screens get a wider lens, so the edges of the road stay in the picture
     const f = 2 * Math.atan(Math.tan(this.fov * Math.PI / 360) * (1 + tall * 0.82)) * 180 / Math.PI, half = Math.tan(f * Math.PI / 360);
-    // keep the cart inside its window: wheels a fifth above the bottom edge, below the middle, never far to one side
+    // keep the cart inside its window: wheels a fifth above the bottom edge (upright: above the buttons), below the middle, never far to one side
     const p = this.spot(track, R, -0.75, R.rx + fx, Math.max(R0.rh, 0), this.w), v = this.v.set(p.x, p.y, p.z).sub(this.c.position).applyQuaternion(this.q.copy(this.c.quaternion).invert());
-    if (v.z < 0) { const dn = Math.atan2(-v.y, -v.z), rt = Math.atan2(v.x, -v.z), lo = Math.atan(lerp(lerp(0.6, 0.78, loop), 0.1, this.duck) * half), hi = Math.atan(lerp(K ? lerp(0.5, 0.2, sk) : 0.5, -0.08, this.duck) * half), sd = Math.atan((portrait ? 0.42 : 0.3) * half * asp); this.tipX = this.ease(this.tipX, dn > lo ? lo - dn : dn < hi && !fall ? hi - dn : 0, 10, dt); this.tipY = this.ease(this.tipY, rt > sd ? sd - rt : rt < -sd ? -sd - rt : 0, 18, dt); }
+    if (v.z < 0) { const dn = Math.atan2(-v.y, -v.z), rt = Math.atan2(v.x, -v.z), low = portrait ? 0.43 : 0.6, lo = Math.atan(lerp(lerp(low, 0.78, loop), 0.1, this.duck) * half), hi = Math.atan(lerp(K ? lerp(low - 0.1, 0.2, sk) : low - 0.1, -0.08, this.duck) * half), sd = Math.atan((portrait ? 0.42 : 0.3) * half * asp); this.tipX = this.ease(this.tipX, dn > lo ? lo - dn : dn < hi && !fall ? hi - dn : 0, 10, dt); this.tipY = this.ease(this.tipY, rt > sd ? sd - rt : rt < -sd ? -sd - rt : 0, 18, dt); }
     this.c.rotateX(clamp(this.tipX, -0.5, 0.5) - (K ? K[3] * sk : 0)); this.c.rotateY(clamp(this.tipY, -0.9, 0.9));
     // open a window through whatever stands between the eye, the cart and the road ahead
     this.clear.update(R0.m.root, this.c.position); this.look(0, p, 1.7, 2.9); this.look(1, this.spot(track, R, 24, lerp(R.rx, lane, 0.5), 0.6, this.w), 1.2, 3.4); this.look(2, this.spot(track, R, 52, lane, 0.6, this.w), 1.2, 4.4);

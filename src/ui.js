@@ -448,7 +448,7 @@ export class UI {
     const s = d.goals?.stars; if (s && !(d.won?.length && !d.shown)) [...Array(s)].forEach((_, i) => setTimeout(() => { if (this.screen === 'results') this.api.sound('star'); }, 760 + i * 190));
   }
   s_results() {
-    if (this._moment()) { if (!this.data.sorted) { this.data.sorted = true; this.data.won = [...this.data.won].sort((a, b) => (a.kind === 'driver') - (b.kind === 'driver')); } return this.s_prize(); }
+    if (this._moment()) { if (!this.data.sorted) { this.data.sorted = true; const all = this.data.won, d = all.filter((p) => p.kind === 'driver'); this.data.won = d.length ? d : all.slice(0, 1); this.data.also = all.filter((p) => !this.data.won.includes(p)); } return this.s_prize(); }
     const d = this.data, r = d.result || {}, st = d.stage, g = d.goals, mode = r.mode || d.config?.mode || 'race', kind = MODES[mode].board, rows = (d.table || d.rows || []).slice().sort((a, b) => a.place - b.place), trial = mode === 'trial', pass = st ? g?.passed : true;
     const rec = d.rank?.best, first = d.rank?.first, head = st ? (pass ? 'Stage cleared' : 'Not this time') : trial ? 'Your time' : r.place === 1 ? 'You won' : r.out ? (mode === 'ring' ? 'Into the sea' : 'Carried off') : mode === 'ring' ? 'Bout over' : 'Race over', num = trial ? `<div class="num t D ol">${time(r.time)}</div>` : `<div class="num D ol">${r.place}<sup>${ordinal(r.place || 1).replace(/\d+/, '')}</sup></div>`;
     const mine = rows.find((q) => q.me ?? q.kind === 'human'), bout = mode === 'ring';
@@ -520,7 +520,7 @@ export class UI {
     const q = (s) => H.querySelector(s); this.h = Object.fromEntries([...H.querySelectorAll('[data-h]')].map((e) => [e.dataset.h, e])); this.tm = [...H.querySelectorAll('[data-t]')]; this.tm[1].textContent = ':'; this.tm[4].textContent = '.';
     Object.assign(this.h, { ki: q('.h-ki'), kib: [...H.querySelectorAll('.h-ki b')], sp: q('.h-sp'), tl: q('.h-tl'), word: q('.h-word'), voiceEl: q('.h-voice'), swapEl: q('.h-swap'), wn: [...H.querySelectorAll('.wn')], dr: q('.h-dr'), nd: q('.h-dr .nd'), fl: q('.h-dr .fl'), zp: q('.zp'), zg: q('.zg'), zx: q('.zx'), dt: q('.h-dt'), dtb: q('.h-dt .b i'), glow: q('.h-glow'), pl: q('.h-pl'), ab: q('.h-ab'), abv: q('.ring .v'), gf: q('.h-gf'), none: q('.h-gf .none'), cf: q('.h-cf'), or: q('.h-or'), map: q('.h-map'), route: q('.h-route'), coach: q('.h-coach') }); this.gi = Object.fromEntries(gift.map((g) => [g, q('.g_' + g)])); this.cv = [...H.querySelectorAll('canvas')]; this.last = {};
   }
-  hud(on) { on = !!on; if (on && !this.hudOn) { this.last = {}; this._mapDraw(); this._console(); } if (!on) { this._clearToasts(); this.coach(null); this.h.route.classList.remove('on'); this.splats.innerHTML = ''; this.countEl.innerHTML = ''; } this.hudOn = on; this.hudEl.classList.toggle('on', on); }
+  hud(on) { on = !!on; if (on && !this.hudOn) { this.last = {}; this._mapDraw(); this._console(); } if (!on) { this._clearToasts(); this.coach(null); this.h.route.classList.remove('on'); this.splats.innerHTML = ''; this.countEl.innerHTML = ''; } this.hudOn = on; if (!on) this.hudEl.classList.remove('on'); } // shown with its first numbers, by hudUpdate
   setTrack({ points, lanes = [], start = 0, name, jp }) { this.pts = points; this.lanes = lanes; this.trk = { start, name, jp }; this._mapDraw(); }
   // Keeps the bottom gauges clear of the touch buttons, which can be resized and swapped.
   _console() {
@@ -538,6 +538,7 @@ export class UI {
   /** Every frame. Each value is compared with the last one written, so a quiet frame touches nothing. */
   hudUpdate(h) {
     const L = this.last, E = this.h, w = (k, v) => (L[k] === v ? false : ((L[k] = v), true)), tx = (k, v) => { if (w(k, v)) E[k].textContent = v; }, on = (k, e, cls, v) => { v = !!v; if (w(k, v)) e.classList.toggle(cls, v); };
+    if (this.hudOn && w('on', true)) this.hudEl.classList.add('on');
     if (w('touch', !!h.touch)) { this.touchHud = !!h.touch; this.hudEl.classList.toggle('touch-hud', !!h.touch); this._console(); }
     if (w('place', h.place)) { E.place.textContent = h.place; E.ord.textContent = ordinal(h.place).replace(/\d+/, ''); if (L.seen) this._pop(E.pl); L.seen = 1; }
     const g0 = h.gapText || ''; if (w('gapv', g0)) { E.gap.textContent = g0; E.gapw.style.display = g0 ? '' : 'none'; } if (g0 && w('gapch', h.gapChar)) { E.gapc.innerHTML = face(h.gapChar); this._fresh(E.gapw); }
@@ -624,7 +625,7 @@ export class UI {
     for (const q of this.el.ownerDocument.querySelectorAll('.h-dt,.h-dr,.h-coach.on,.h-sp,.h-gap,.h-voice .tx,.h-card.on,.to,.cq-work.on,.boss-hud div,.cct.on .b:not(.hide) .in,.cct.on .gn')) { const r = q.getBoundingClientRect(); if (r.width) keep.push({ left: r.left - B.left, right: r.right - B.left, top: r.top - B.top - (q === this.h.dt ? 24 * this.u : 0), bottom: r.bottom - B.top }); } // prompts, plates, buttons
     const free = (l, t) => l >= 6 && l + w <= edge && keep.every((r) => l + w + 4 < r.left || l > r.right + 4 || t + h + 4 < r.top || t > r.bottom + 4);
     const mid = clamp(y * H - h / 2, H * 0.3, H * 0.68), cx = clamp((k.l + k.r) * 0.5 * W - w / 2, 8, edge - w), right = k.r * W + 8, left = k.l * W - w - 8, over = Math.min(k.t * H, keep[0].top, this.h.dt.getBoundingClientRect().top - B.top - 24 * this.u) - h - 8;
-    const [l, t] = [[right, mid], [left, mid], [cx, k.t * H - h - 8], [cx, over], [cx, H * 0.36], [right, H * 0.42], [8, H * 0.42]].find((p) => free(...p)) || [cx, over];
+    const [l, t] = [[right, mid], [left, mid], [cx, k.t * H - h - 8], [cx, over], [cx, H * 0.36], [right, H * 0.42], [8, H * 0.42], [cx, H * 0.46], [8, H * 0.54], [cx, H * 0.29]].find((p) => free(...p)) || [cx, H * 0.4];
     e.style.left = l.toFixed(0) + 'px'; e.style.top = t.toFixed(0) + 'px';
     this.wordAnim?.cancel(); this.wordAnim = e.animate?.([{ opacity: 0, transform: calm() ? 'none' : 'scale(1.3)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: calm() ? 'none' : 'translateY(-14px)' }], { duration: 900, fill: 'forwards' });
   }

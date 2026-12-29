@@ -95,7 +95,7 @@ export class Game {
     const { sim, me: r } = this, t = sim.t; if (!this.store.tipDue || r.finished || r.out) return this.setTip(null);
     this.held = t > 0 && Math.abs(r.in.steer) > 0.5 ? this.held + dt : 0; if (this.held > 0.5) this.learn('steer');
     this.boosted = r.boosting ? (this.boosted || 0) + dt : 0; if (this.boosted > 0.6) this.learn('boost');
-    if (this.tip) { this.tipT += dt; const gone = this.tipT > 3 || (this.tip === 'rocket' && t >= 0) || (this.tip === 'gift' && !r.gift) || (this.tip === 'swerve' && r.draft < 0.3); if (gone) this.setTip(null); else return; }
+    if (this.tip) { this.tipT += dt; const gone = this.tipT > 5 || (this.tip === 'rocket' && t >= 0) || (this.tip === 'gift' && !r.gift) || (this.tip === 'swerve' && r.draft < 0.3); if (gone) this.setTip(null); else return; }
     for (const id of TIPS) {
       if (this.seen.has(id) || !this.store.tipDue(id)) continue; const text = this.tipText(id); if (!text) continue;
       this.seen.add(id); this.store.tipShown(id); this.setTip(id, text); return;

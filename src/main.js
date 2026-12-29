@@ -117,6 +117,9 @@ function launch(c, netRace) {
 }
 function home(screen = 'main', data) { net?.leave?.(); game.stop(); state = 'menu'; input.setMode('menu'); audio.music('title'); startDemo(); ui.hud(false); ui.show(screen, data); }
 function pause() { if (state !== 'race' || !game.sim || game.over || game.intro > 0) return; if (!game.net) game.paused = true; input.setMode('menu'); ui.show('pause', { config: cfg, online: !!game.net }); audio.ui('back'); }
+// The phone's own back button goes one screen back, or pauses the race. Only from the title does it leave the game.
+let kept = !!history.state?.cc; const keep = () => { if (!kept) try { history.pushState({ cc: 1 }, ''); kept = true; } catch { kept = true; } };
+addEventListener('pointerup', keep, true); addEventListener('popstate', () => { kept = false; if (ui.screen === 'title') return; if (ui.screen) ui.back(); else pause(); if (ui.screen !== 'title') keep(); });
 input.onTilt((st) => {
   if (st !== 'unavailable') return ui.say('No tilt signal from this device yet. Steering stays on Slide until there is one.');
   api.option('touchLayout', 'slider'); if (ui.screen === 'options') ui.render(); ui.say('The Claude app does not pass on phone movement. Open this page in your phone browser to steer by tilting.');
