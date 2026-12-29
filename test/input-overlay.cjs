@@ -6,7 +6,7 @@ const shot = process.env.SHOT || '', bg = fs.existsSync(shot) ? `url(data:image/
 const page0 = `<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0;height:100%;overflow:hidden;font-family:'DejaVu Serif',serif}#app{position:fixed;inset:0;background:${bg}}</style><div id="app"></div><script>${js}</script><script>
 window.log=[]; window.vib=[]; navigator.vibrate=(v)=>{vib.push(v);return true};
 window.pads=[]; navigator.getGamepads=()=>pads; window.pad=(o={})=>{ const b=Array.from({length:17},(_,i)=>({pressed:(o.b||[]).includes(i),value:(o.b||[]).includes(i)?1:0})); pads=[{index:0,connected:true,mapping:'standard',id:'mock',axes:o.a||[0,0,0,0],buttons:b,vibrationActuator:{playEffect:(...a)=>{log.push('rumble');return Promise.resolve()}}}]; };
-window.input=new Input(document.getElementById('app')); input.onNav(d=>log.push(d)); input.onPause(()=>log.push('pause')); input.onDevice(d=>log.push('dev:'+d));
+window.input=new Input(document.getElementById('app')); input.configure({pedals:false}); input.onNav(d=>log.push(d)); input.onPause(()=>log.push('pause')); input.onDevice(d=>log.push('dev:'+d));
 window.st={ki:1,skCool:0,act:0,gift:null,giftRolling:false,drift:false,charge:0,confuse:0};
 (function f(){ window.s={...input.sample()}; input.touchState(st); requestAnimationFrame(f); })();</script>`;
 fs.writeFileSync(OUT + '/page.html', page0); const URL0 = 'file://' + path.resolve(OUT, 'page.html');
@@ -103,6 +103,18 @@ let n = 0; const ok = (name) => { n++; console.log('ok  ', name); };
 
   p = await phone(390, 844); const cl = await p.evaluate('Object.entries(input.at)'); for (const [k, q] of cl) assert.ok(q.r >= 28 && q.x - q.r >= 0 && q.x + q.r <= 390 && q.y + q.r <= 844, 'portrait ' + k); await p.t('touchStart', [1, 100, 500]); await p.t('touchMove', [1, 180, 500]); assert.ok((await p.s(200)).steer > 0.9); await p.t('touchEnd'); await p.screenshot({ path: OUT + '/overlay-portrait.png' }); ok('portrait works');
   p = await phone(667, 375); assert.ok(await p.evaluate(`Object.values(input.at).every(q=>q.r>=28&&q.x-q.r>=0&&q.y-q.r>=0)`)); await p.screenshot({ path: OUT + '/overlay-small.png' }); ok('small phone');
+
+  // pedals: GAS is held, one thumb rolls from it to its neighbours and hops to GIFT and SKILL
+  for (const [w, h, name] of [[850, 390, 'land'], [390, 844, 'port'], [667, 375, 'small'], [360, 640, 'smallport']]) for (const lefty of [false, true]) for (const touchLayout of ['slider', 'buttons']) {
+    p = await phone(w, h); await p.evaluate((o) => input.configure(o), { pedals: true, lefty, touchLayout });
+    const bad = await p.evaluate(`(()=>{const A=Object.entries(input.at),{w,h}=input.box,o=[];if(!input.at.gas||!input.at.brake)o.push('no pedals');A.forEach(([k,a],i)=>{if(a.r<28||a.x-a.r<0||a.x+a.r>w||a.y-a.r<0||a.y+a.r>h)o.push(k+' off');for(const [j,b] of A.slice(0,i))if(Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r)o.push(k+' on '+j)});return o})()`); assert.deepEqual(bad, [], [name, lefty, touchLayout].join(' '));
+    await p.screenshot({ path: `${OUT}/pedals-${name}${lefty ? '-lefty' : ''}${touchLayout === 'buttons' ? '-arrows' : ''}.png` }); await p.context().close();
+  } ok('pedal layouts fit every screen, right and left handed');
+  p = await phone(); await p.evaluate('input.configure({pedals:true})'); const Q = {}; for (const id of ['gas', 'brake', 'drift', 'boost', 'gift', 'ability']) Q[id] = await p.at(id); const to = (id) => p.t('touchMove', [2, Q[id].x, Q[id].y]);
+  no(await p.s(250), 'gas', 'brake'); await p.t('touchStart', [2, Q.gas.x, Q.gas.y]); s = await p.s(); assert.ok(s.gas); no(s, 'brake', 'drift', 'boost'); await to('drift'); s = await p.s(); assert.ok(s.gas && s.drift); await to('boost'); s = await p.s(); assert.ok(s.gas && s.boost && !s.drift);
+  await to('gas'); await to('brake'); s = await p.s(); assert.ok(s.brake && !s.gas); await to('gas'); s = await p.s(); assert.ok(s.gas && !s.brake); await p.t('touchMove', [2, Q.gas.x - 60, 20]); assert.ok((await p.s()).gas, 'a thumb that rolls off keeps the pedal'); await p.t('touchEnd'); no(await p.s(260), 'gas'); ok('a thumb rolls between the pedals');
+  await p.t('touchStart', [2, 846, 386]); assert.ok((await p.s()).gas, 'the very corner is GAS'); await p.t('touchEnd'); await p.t('touchStart', [2, Q.ability.x, Q.ability.y]); s = await p.s(400); assert.ok(s.ability && s.gas, 'a hop to SKILL keeps the gas'); await p.t('touchEnd'); await p.waitForTimeout(700);
+  await p.t('touchStart', [2, Q.ability.x, Q.ability.y]); s = await p.s(); assert.ok(s.ability); no(s, 'gas'); await p.t('touchEnd'); ok('hops keep the gas, a press from rest does not'); assert.deepEqual(p.errs, []);
 
   /* desktop */
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(URL0); p.s = async (ms = 60) => { await p.waitForTimeout(ms); return p.evaluate('s'); };

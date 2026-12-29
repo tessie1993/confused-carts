@@ -101,7 +101,9 @@ const api = {
   option(k, v) { store.set(k, v); applyOption(k); }, horn(id) { audio.horn(id); }, spinPrize(canvas, char, kit) { gallery?.turn(canvas, char, kit); }, preview(id, rect) { show = id ? showroom(id) : null; if (show) show.rect = rect; },
 };
 const ui = new UI(uiRoot, api, splatRoot), game = new Game({ printer, camera, ui, audio, input, store });
-function applyOption(k) { const o = store.options; if (!k || ['master', 'music', 'sfx'].includes(k)) audio.volumes({ master: o.master, music: o.music, sfx: o.sfx }); if (!k || k === 'quality') quality(); if (k === 'textSize') ui.textSize(o.textSize); if (!k || /touch|lefty|sens|vibration/.test(k)) { input.configure({ touchLayout: o.touchLayout, touchScale: o.touchScale, lefty: o.lefty, sens: o.sens, touchAlpha: o.touchAlpha, touchPos: o.touchPos }); input.vibration = o.vibration; } if (game.cam) game.cam.shake = o.shake; }
+// On touch the player holds the gas pedal, unless automatic gas is on.
+function selfDrive() { const m = game.me; if (m && m.kind === 'human' && !m.finished) m.autoGas = input.device === 'touch' && store.options.autoGas; }
+function applyOption(k) { const o = store.options; if (!k || ['master', 'music', 'sfx'].includes(k)) audio.volumes({ master: o.master, music: o.music, sfx: o.sfx }); if (!k || k === 'quality') quality(); if (k === 'textSize') ui.textSize(o.textSize); if (!k || /touch|lefty|sens|vibration|autoGas/.test(k)) { input.configure({ touchLayout: o.touchLayout, touchScale: o.touchScale, lefty: o.lefty, pedals: !o.autoGas, sens: o.sens, touchAlpha: o.touchAlpha, touchPos: o.touchPos }); input.vibration = o.vibration; selfDrive(); ui._console(); } if (game.cam) game.cam.shake = o.shake; }
 applyOption(); ui.textSize(store.options.textSize);
 input.onArrange = (pos) => api.option('touchPos', pos);
 
@@ -124,7 +126,7 @@ input.onTilt((st) => {
   if (st !== 'unavailable') return ui.say('No tilt signal from this device yet. Steering stays on Slide until there is one.');
   api.option('touchLayout', 'slider'); if (ui.screen === 'options') ui.render(); ui.say('The Claude app does not pass on phone movement. Open this page in your phone browser to steer by tilting.');
 });
-input.onHonk(() => game.honk()); input.onPause(pause); input.onDevice((d) => { const m = game.me; if (m && m.kind === 'human' && !m.finished) m.autoGas = d === 'touch'; }); input.onNav((d) => ui.nav(d));
+input.onHonk(() => game.honk()); input.onPause(pause); input.onDevice(selfDrive); input.onNav((d) => ui.nav(d));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else { audio.resume(); last = performance.now(); gov.rest(); dirty = true; } });
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { audio.unlock(); if (state === 'race' && game.intro > 0 && game.intro < 2.7) game.skip = true; }, { passive: true });
 // A fresh tap or key, one second after an offline finish, goes to the results. It counts on release, so the same tap cannot press a button there; a thumb or key still held from the race does nothing.

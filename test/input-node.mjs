@@ -108,6 +108,6 @@ console.log(n, 'tests passed');
   for (let i = 0; i < 3; i++) { assert.ok(a.tipDue('drift')); a.tipShown('drift'); } assert.ok(!a.tipDue('drift')); a.tipDone('steer');
   assert.equal(a.addSeals('eight', 1, 5), 5); a.saveSetup({ mode: 'race', track: 'river', char: 'koi', print: 'winter', laps: 2, level: 0.75 }); a.countRace();
   const b = new Store(ls); assert.equal(b.options.name, name); assert.ok(!b.tipDue('steer') && !b.tipDue('drift')); assert.equal(b.seals('eight', 1), 5); assert.equal(b.setup.track, 'river'); assert.equal(b.races, 1);
-  b.resetTips(); assert.ok(b.tipDue('drift')); b.set('touchPos', { land: { gift: [0.3, 0.5], junk: [9, 9] } }); assert.deepEqual(new Store(ls).options.touchPos, { land: { gift: [0.3, 0.5] } });
+  b.resetTips(); assert.ok(b.tipDue('drift')); b.set('touchPos', { land: { gift: [0.3, 0.5], junk: [9, 9] } }); assert.deepEqual(new Store(ls).options.touchPos, { land: { gift: [0.3, 0.5] } }); assert.equal(b.options.autoGas, false); b.set('touchPos', { pport: { gas: [0.1, 0.9] } }); assert.deepEqual(new Store(ls).options.touchPos, { pport: { gas: [0.1, 0.9] } });
   console.log('ok   tips, seals, setup and button places are remembered');
 }

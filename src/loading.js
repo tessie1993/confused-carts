@@ -4,11 +4,12 @@ import { ROSTER, GIFTS, MODES, BUMPERS } from './roster.js';
 import { sign, roadSign } from './story/index.js';
 
 /* ---------- tips ---------- */
-// [picture, stamp shown until the picture exists, title, text on a touch screen, text with keys]. The first ones matter most.
+// [picture, stamp shown until the picture exists, title, text on a touch screen, text with keys, text for automatic gas]. The first ones matter most.
 const TIPS = [
+  ['menu:options', '足', 'Roll your thumb', 'Hold GAS to drive. Roll the same thumb to DRIFT or BOOST and the cart keeps going.', 'Hold Up to drive and Down to brake. Space drifts, Shift boosts.', 'The cart drives itself, so your thumb is free for DRIFT and BOOST.'],
   ['menu:quick', '走', 'Drift for gold', 'Hold DRIFT through a bend. Let go when the mark is gold and the cart jumps forward.'],
   ['bump:rubber', '押', 'Shove', 'Tap DRIFT quickly when a rival is beside you. That is not rude, that is bumping.'],
-  ['gift:turbo', '始', 'Rocket start', 'Press BOOST just before GO. Too early and the cart sneezes.', 'Press Up just before GO. Too early and the cart sneezes.'],
+  ['gift:turbo', '始', 'Rocket start', 'Press GAS just before GO. Too early and the cart sneezes.', 'Press Up just before GO. Too early and the cart sneezes.', 'Press BOOST just before GO. Too early and the cart sneezes.'],
   ['skill:crane', '技', 'Skills have two halves', 'Tap SKILL to start it. Tap it again at the right moment for the good part.'],
   ['face:fox', '風', 'Hide in the wind', 'Sit right behind a rival until the bar is full, then swerve out for a slingshot.'],
   ['star:on', '気', 'Fill the KI bar', 'Drifts, close calls and coins fill it. One part is a boost, two parts are your skill.'],
@@ -32,14 +33,14 @@ const TIPMODE = {
   confusion: ['mode:confusion', '迷', 'New rules coming', 'The rules change every 13 seconds. If left is right, breathe, then steer left. Right?'], coins: ['mode:coins', '判', 'Gold falls out', 'A hit makes you drop gold. Everybody can pick it up, even you.'],
 };
 const tidy = (n) => n.replace(':', '-');
-const from = ([p, k, t, touch, keys], tap) => ({ p, k, t, x: (!tap && keys) || touch });
+const from = ([p, k, t, touch, keys, auto], tap, self) => ({ p, k, t, x: (!tap && keys) || (self && auto) || touch });
 /** Three cards for the next wait: two that help and one that does not. `n` counts the waits. */
-export function tips({ n = 0, races = 9, mode, road, stage, teach, char, tap = true }) {
-  const N = TIPS.length, first = races < 4, at = (i) => TIPS[first ? i % 6 : (i * 7) % N], L = [];
+export function tips({ n = 0, races = 9, mode, road, stage, teach, char, tap = true, self = false }) {
+  const N = TIPS.length, first = races < 4, at = (i) => TIPS[first ? i % 7 : (i * 7) % N], L = [];
   if (teach) L.push({ p: 'menu:campaign', k: '習', t: 'New today', x: teach });
-  if (!first && TIPMODE[mode] && n % 2 === 0) L.push(from(TIPMODE[mode], tap));
+  if (!first && TIPMODE[mode] && n % 2 === 0) L.push(from(TIPMODE[mode], tap, self));
   const own = ROSTER.find((r) => r.id === char); if (own && L.length < 2 && !first && n % 3 === 1) L.push({ p: 'skill:' + own.id, k: own.kanji, t: own.ability.name, x: own.ability.text });
-  for (let i = 0; L.length < 2; i++) L.push(from(at(n * 2 + i), tap));
+  for (let i = 0; L.length < 2; i++) L.push(from(at(n * 2 + i), tap, self));
   const odd = road && n % 2 ? ['A sign on this road', roadSign(road, mode, n * 5 + 3)] : [['Tip that does not help', 'Old wisdom, very old', 'Read this backwards'][n % 3], sign('proverb', n * 5 + 3)];
   L.splice(1, 0, { p: 'menu:board', k: '嘘', t: odd[0], x: odd[1], odd: true });
   return L;

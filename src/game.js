@@ -23,7 +23,7 @@ import { clamp, damp, lerp, mod, TAU } from './core.js';
 const LINES = { sling: ['Slingshot', 'gold'], rocketstart: ['Rocket start', 'gold'], stall: ['Too early', 'bad'], strike: ['Strike', 'gold'], ready: null, rescue: ['Cloud taxi', 'info'], drum: ['Boing', 'pink'], umbrella: ['Up and away', 'pink'], tube: ['Swallowed', 'gold'] };
 const NONE = [], BEEP = { type: 'beep' };
 // Which prompt wins when two are due at once, and the touch button each one points at.
-const TIPS = ['rocket', 'steer', 'drift', 'shove', 'gift', 'skill', 'swerve', 'boost'], PULSE = { rocket: 'boost', drift: 'drift', shove: 'drift', boost: 'boost', gift: 'gift', skill: 'ability' };
+const TIPS = ['rocket', 'steer', 'drift', 'shove', 'gift', 'skill', 'swerve', 'boost'], PULSE = { gas: 'gas', rocket: 'gas', drift: 'drift', shove: 'drift', boost: 'boost', gift: 'gift', skill: 'ability' };
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const FORKS = { mud: 'mud, hold BOOST', leap: 'big jump', market: 'fish market', high: 'rooftops', water: 'water cave' };
 const BY = { blast: 'Lantern', bell: 'Bell', daruma: 'Daruma', frog: 'Frog', rice: 'Lucky cat', whirl: 'Whirlpool', slick: 'Radish', sumo: 'Sumo', toast: 'Fire', parcel: 'Parcel' };
@@ -51,11 +51,11 @@ export class Game {
       defs = mode === 'trial' ? [] : (cfg.duel ? others.slice(-1) : others).map((c, i, a) => ({ char: c.id, kind: 'ai', skill: clamp(lv + (i - (a.length - 1)) * 0.05 + (c.id === cfg.rival && !cfg.duel ? 0.08 : 0), 0.08, 1) }));
       defs.push({ char: cfg.char, kind: 'human', name: o.name || undefined }); if (cfg.stage) defs = stageRacers(cfg.stage, cfg.char, { name: o.name || undefined });
     }
-    for (const d of defs) if (d.kind === 'human') { d.autoGas = touch; d.assist = o.assist; const k = this.store.kit; d.bumper ??= k?.bumper; d.paint ??= k?.paint; d.horn ??= k?.horn; }
+    for (const d of defs) if (d.kind === 'human') { d.autoGas = touch && o.autoGas; d.assist = o.assist; const k = this.store.kit; d.bumper ??= k?.bumper; d.paint ??= k?.paint; d.horn ??= k?.horn; }
     this.sim = new Sim({ track: this.track, racers: defs, mode, first: !!cfg.stage?.first || (!net && cfg.kind !== 'campaign' && !this.store.races), laps: cfg.laps || 3, seed: cfg.seed ?? (net ? undefined : this.fieldSeed) ?? Math.floor(Math.random() * 1e6) + 1, level: cfg.level, slack: cfg.stage?.slack, twists: cfg.twists, twist: cfg.stage?.twist, density: net || cfg.kind === 'quick' || cfg.kind === 'trial' ? ((cfg.level ?? 1) <= 0.25 && !net ? 0 : 2) : cfg.stage?.id === 'w1' || (cfg.level ?? 1) <= 0.25 && !['w2', 'w3'].includes(cfg.stage?.id) ? 0 : ['w2', 'w3'].includes(cfg.stage?.id) ? 1 : 2 });
     if (net) net.attach(this.sim); this.defs = defs; this.bosses = this.sim.r.filter((r, i) => defs[i]?.boss);
     this.me = this.sim.human() || this.sim.r[this.sim.r.length - 1]; this.stage = new Stage(this.sim, this.scene, this.w); this.markCarts(this.stage); this.stage.onBoom = () => this.audio.event({ type: 'skyboom' }, false, 60); this.me2 = this.stage.racers[this.me.i]; this.me2.m.wear?.(this.store.kit); this.tally = new Tally(); this.honking = false; this.boss = bossShow(this); this.tv = this.sim.tw?.parcel || this.sim.tw?.fate || net ? new TwistView(this.stage, this.track, this.camera) : null;
-    this.cam = this.sim.bout ? new ArenaCam(this.camera, this.sim, this.stage) : new ChaseCam(this.camera); this.cam.shake = o.shake; this.acc = 0; this.paused = false; this.over = false; this.endT = 0; this.stats = { golds: 0, turbos: 0, gifts: 0, overcooked: 0, falls: 0, hits: 0, chain: 0, chains: 0, pinballs: 0, near: 0, gotBy: {}, ...COUNTS }; this.hitF = 0; this.confF = 0; this.rec = []; this.intro = cfg.skipIntro || net ? 0 : 3.2 + (this.boss ? BOSS_INTRO : 0); this.ruleT = 0; this.finalSaid = false; this.input.setMode('race'); this.skipEnd = false; this.tip = null; this.tipT = 0; this.seen.clear(); this.held = 0; this.gapT = 0; this.h.gapText = ''; this.easy = !net && (this.store.races ?? 9) < 2;
+    this.cam = this.sim.bout ? new ArenaCam(this.camera, this.sim, this.stage) : new ChaseCam(this.camera); this.cam.shake = o.shake; if (touch && !o.autoGas) this.cam.low = 0.3; /* upright, the cart stays above the pedals */ this.acc = 0; this.paused = false; this.over = false; this.endT = 0; this.stats = { golds: 0, turbos: 0, gifts: 0, overcooked: 0, falls: 0, hits: 0, chain: 0, chains: 0, pinballs: 0, near: 0, gotBy: {}, ...COUNTS }; this.hitF = 0; this.confF = 0; this.rec = []; this.intro = cfg.skipIntro || net ? 0 : 3.2 + (this.boss ? BOSS_INTRO : 0); this.ruleT = 0; this.finalSaid = false; this.input.setMode('race'); this.skipEnd = false; this.tip = null; this.tipT = 0; this.seen.clear(); this.held = 0; this.gapT = 0; this.h.gapText = ''; this.easy = !net && (this.store.races ?? 9) < 2;
     const L = this.sim.L; this.split = this.track.branches.reduce((b, q) => (!b || mod(q.s0, L) < mod(b.s0, L) ? q : b), null);
     this.ghost = null; if (mode === 'trial') { const g = this.store.ghost?.(cfg.track, !!cfg.mirror); if (g?.data) { const m = new RacerModel(ROSTER.find((c) => c.id === g.char) || ROSTER[0]); m.root.matrixAutoUpdate = false; m.root.userData.racer = true; m.moves.quiet = true; this.scene.add(m.root); this.ghost = { m, d: g.data, time: g.time }; } }
     this.road = new RoadCues(); this.warns = []; this.warnPool = []; this.beepT = 0; this.sayT = 0; this.passT = 0; this.forkKey = ''; this.margin = null;
@@ -89,10 +89,12 @@ export class Game {
     this.sim.moveHazards(this.sim.t); for (const r of this.sim.r) { r.pd = r.d; r.px = r.x; r.ph = r.h; } this.stage.update(dt, 1, this.me); this.boss?.update(dt, this.me); this.fades(this.stage); this.audio.update(dt, this.audioState()); if (this.intro <= 0 || this.skip) { this.intro = 0; this.skip = false; this.ui.hud(true); }
   }
   // The first race coach: one prompt at a time, until it is done or six seconds pass.
-  setTip(id, text) { if (!id && !this.tip) return; this.tip = id; this.tipT = 0; this.ui.coach?.(id ? text : null); this.input.pulse?.(id ? PULSE[id] || null : null); }
+  setTip(id, text) { if (!id && !this.tip) return; this.tip = id; this.tipT = 0; this.ui.coach?.(id ? text : null); this.input.pulse?.(!id ? null : id === 'rocket' && this.me.autoGas ? 'boost' : PULSE[id] || null); }
   learn(id) { this.store.tipDone?.(id); if (this.tip === id) this.setTip(null); }
   coach(dt) {
-    const { sim, me: r } = this, t = sim.t; if (!this.store.tipDue || r.finished || r.out) return this.setTip(null);
+    const { sim, me: r } = this, t = sim.t; this.idle = this.input.device === 'touch' && !r.autoGas && t > 0 && !r.in.gas && !r.in.brake && r.v < 14 && !r.finished && !r.out ? (this.idle || 0) + dt : 0;
+    if (this.idle > 1.2 && this.tip !== 'gas') this.setTip('gas', 'Hold GAS to drive'); else if (this.tip === 'gas') { if (!this.idle) this.setTip(null); return; }
+    if (!this.store.tipDue || r.finished || r.out) return this.setTip(null);
     this.held = t > 0 && Math.abs(r.in.steer) > 0.5 ? this.held + dt : 0; if (this.held > 0.5) this.learn('steer');
     this.boosted = r.boosting ? (this.boosted || 0) + dt : 0; if (this.boosted > 0.6) this.learn('boost');
     if (this.tip) { this.tipT += dt; const gone = this.tipT > 5 || (this.tip === 'rocket' && t >= 0) || (this.tip === 'gift' && !r.gift) || (this.tip === 'swerve' && r.draft < 0.3); if (gone) this.setTip(null); else return; }
@@ -103,10 +105,10 @@ export class Game {
   }
   tipText(id) {
     const { sim, me: r, track: T } = this, t = sim.t, touch = this.input.device === 'touch';
-    if (id === 'rocket') return t > -3 && t < -0.2 && (touch ? 'Press BOOST just before GO' : 'Press Up just before GO');
+    if (id === 'rocket') return t > -3 && t < -0.2 && (touch ? (r.autoGas ? 'Press BOOST just before GO' : 'Press GAS just before GO') : 'Press Up just before GO');
     if (t < 0.6) return null;
     switch (id) {
-      case 'steer': return touch ? 'Slide to steer. The cart drives itself' : 'Steer with Left and Right';
+      case 'steer': return touch ? (r.autoGas ? 'Slide to steer. The cart drives itself' : 'Hold GAS to drive and slide to steer') : 'Steer with Left and Right';
       case 'drift': return Math.abs(T.val('k', r.d + 40, r.x) || 0) * 61 > 1.2 && (touch ? 'Hold DRIFT in bends. Let go on pink or gold' : 'Hold Drift in bends. Let go on pink or gold');
       case 'shove': return t > 6 && r.v > 25 && !r.air && !r.drift && r.shoveCool <= 0 && sim.r.some((o) => o !== r && !o.out && Math.abs(o.d - r.d) < 7 && Math.abs(o.x - r.x) < 8) && (touch ? 'Tap DRIFT to shove' : 'Tap Drift to shove');
       case 'gift': { const g = !(r.giftRoll > 0) && GIFTS[r.gift]; return g && (touch ? 'Slide up or down on GIFT to aim' : 'Hold Up or Down with E to aim'); }

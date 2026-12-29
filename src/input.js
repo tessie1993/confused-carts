@@ -15,7 +15,7 @@ const PAD = { gas: [0, 7], brake: [6], drift: [1, 5], boost: [2], gift: [3], abi
 const TAP = 34; // ms: a quick tap is held at least this long, so no simulation step can miss it
 const REPEAT0 = 380, REPEAT = 125;
 const FULL_TILT = 24, CHARGE_MAX = 1.12;
-const BTNS = ['drift', 'boost', 'gift', 'ability'];
+const BTNS = ['gas', 'drift', 'boost', 'brake', 'gift', 'ability'], SLIDE = ['gas', 'drift', 'boost', 'brake']; // one thumb may slide between the last four
 const AIMED = ['temari', 'rocket', 'mochi', 'kite']; // fired on release, so the thumb can slide to aim; the rest fire on touch down
 const TAP_HELD = 230, TAP_GAP = 380; // ms: how short a horn tap is and how soon the second one comes
 const AIM_PX = 24, SEAM_SLIDE = 14, NAME_MS = 2000;
@@ -44,6 +44,8 @@ const GLYPH = {
   drift: `<path d="M-21 13C-17-7-2-17 19-15" class="i"/><path d="M-9 15C-6 2 4-5 19-4" class="i t"/><path d="M11-23 21-15 12-6" class="i"/>`,
   boost: `<path d="M1-25C4-14 16-9 16 5 16 15 9 21 0 21S-16 15-16 5C-16-3-10-6-8-13-4-10-3-7-3-4 1-9 3-16 1-25Z" class="s"/><path d="M0 16C-5 16-8 12-7 7-6 3-2 2-1-3 4 1 8 5 7 10 6 14 3 16 0 16Z" fill="${INK}" opacity=".55"/>`,
   ability: `<path d="M0 17-25-6A34 34 0 0 1 25-6Z" class="s"/><path d="M0 17-15-14M0 17-5-17M0 17 5-17M0 17 15-14" stroke="${INK}" stroke-width="2" opacity=".6"/><circle cy="17" r="3.4" class="s"/>`,
+  gas: `<path d="M-15-26H15Q21-26 20-19L15 21Q14 27 8 27H-8Q-14 27-15 21L-20-19Q-21-26-15-26Z" class="s"/><path d="M-12-16H12M-11-6H11M-10 4H10M-9 14H9" stroke="#1c6a49" stroke-width="4.6" stroke-linecap="round"/>`,
+  brake: `<path d="M-22-15H22Q28-15 27-8L25 9Q24 15 18 15H-18Q-24 15-25 9L-27-8Q-28-15-22-15Z" class="s"/><path d="M-15-7V7M-5-7V7M5-7V7M15-7V7" stroke="#6b2430" stroke-width="4.6" stroke-linecap="round"/>`,
   pause: `<path d="M-6-9V9M6-9V9" class="i" style="stroke-width:5"/>`,
   left: `<path d="M9-19-11 0 9 19" class="i" style="stroke-width:7"/>`, right: `<path d="M-9-19 11 0-9 19" class="i" style="stroke-width:7"/>`,
 };
@@ -91,6 +93,8 @@ const DEFS = `<svg style="width:0;height:0" aria-hidden="true"><defs>
 <radialGradient id="cctR" cx=".5" cy=".3" r=".78"><stop offset="0" stop-color="#ff7a58"/><stop offset=".5" stop-color="#dc3320"/><stop offset=".86" stop-color="#97140d"/><stop offset="1" stop-color="#d2402a"/></radialGradient>
 <radialGradient id="cctB" cx=".5" cy=".3" r=".78"><stop offset="0" stop-color="#ffd878"/><stop offset=".5" stop-color="#f0a01e"/><stop offset=".86" stop-color="#a85c08"/><stop offset="1" stop-color="#e09a2a"/></radialGradient>
 <radialGradient id="cctV" cx=".5" cy=".3" r=".78"><stop offset="0" stop-color="#b48af0"/><stop offset=".5" stop-color="#7a48c0"/><stop offset=".86" stop-color="#45237c"/><stop offset="1" stop-color="#7d50be"/></radialGradient>
+<radialGradient id="cctP" cx=".5" cy=".3" r=".78"><stop offset="0" stop-color="#7be0a4"/><stop offset=".5" stop-color="#2f9d68"/><stop offset=".86" stop-color="#125a3c"/><stop offset="1" stop-color="#3aa974"/></radialGradient>
+<radialGradient id="cctK" cx=".5" cy=".3" r=".78"><stop offset="0" stop-color="#d0798a"/><stop offset=".5" stop-color="#93394c"/><stop offset=".86" stop-color="#531a2a"/><stop offset="1" stop-color="#9a4457"/></radialGradient>
 <linearGradient id="cctG" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ffcf57"/><stop offset=".62" stop-color="#b06a12"/><stop offset="1" stop-color="#ffe39a"/></linearGradient>
 <linearGradient id="cctS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient></defs></svg>`;
 
@@ -102,14 +106,14 @@ function buttonSVG(id) {
   if (id === 'boost') o += ring(52, 6, 'val', GOLD, 1000, 'stroke-dasharray="0 9999"');
   if (id === 'ability') o += ring(52, 6, 'val', CREAM, 1000, 'stroke-dasharray="0 9999"');
   if (id === 'boost') o += [0, 120, 240].map((a) => `<path class="sep" d="M0-56V-48" transform="rotate(${a})"/>`).join('');
-  o += `<g class="in"><circle r="${R}" fill="url(#${{ boost: 'cctB', ability: 'cctR', gift: 'cctV' }[id] || 'cctL'})" fill-opacity="${quiet ? 0.7 : 0.9}"/><circle class="wash" r="${R}" fill="${CREAM}"/>`;
+  o += `<g class="in"><circle r="${R}" fill="url(#${{ boost: 'cctB', ability: 'cctR', gift: 'cctV', gas: 'cctP', brake: 'cctK' }[id] || 'cctL'})" fill-opacity="${quiet ? 0.7 : 0.9}"/><circle class="wash" r="${R}" fill="${CREAM}"/>`;
   o += `<path d="M-32-22A39 39 0 0 1 32-22 46 30 0 0 0-32-22Z" fill="url(#cctS)"/><circle class="rim" r="${R}" fill="none" stroke="url(#cctG)" stroke-width="${quiet ? 2.4 : 3.6}"/>`;
   if (id === 'gift') o += `<g class="ic" transform="translate(0 -4) scale(.92)">${Object.entries(GIFT).map(([k, s]) => `<g class="g${k === 'none' ? ' show' : ''}" data-g="${k}">${s}</g>`).join('')}<image class="gp" x="-34" y="-35" width="68" height="68"/></g>`;
-  else o += `<g class="ic" transform="translate(0 ${big ? -7 : id === 'ability' ? -5 : 0}) scale(${big ? 0.95 : id === 'ability' ? 0.88 : 1.05})">${id === 'ability' ? `<g class="g show">${GLYPH[id]}</g><image class="gp" x="-36" y="-38" width="72" height="72"/>` : GLYPH[id]}</g>`;
-  const nm = { drift: 'DRIFT', boost: 'BOOST', gift: 'GIFT', ability: 'SKILL' }[id];
+  else o += `<g class="ic" transform="translate(0 ${big ? -7 : id === 'ability' ? -5 : id === 'gas' ? -9 : id === 'brake' ? -6 : 0}) scale(${big ? 0.95 : id === 'ability' ? 0.88 : id === 'gas' ? 0.86 : id === 'brake' ? 0.9 : 1.05})">${id === 'ability' ? `<g class="g show">${GLYPH[id]}</g><image class="gp" x="-36" y="-38" width="72" height="72"/>` : GLYPH[id]}</g>`;
+  const nm = { gas: 'GAS', brake: 'BRAKE', drift: 'DRIFT', boost: 'BOOST', gift: 'GIFT', ability: 'SKILL' }[id];
   if (nm) o += `<text class="nm" y="${big ? 31 : 32}" style="font-size:${big ? 14.5 : id === 'ability' ? 14.5 : 15}px">${nm}</text>`;
   o += '</g>';
-  if (ringed || id === 'gift') o += `<circle class="glow" r="${ringed ? 58 : 48}" fill="none" stroke="${GOLD}" stroke-width="3.2"/>`;
+  if (ringed || BTNS.includes(id)) o += `<circle class="glow" r="${ringed ? 58 : 48}" fill="none" stroke="${GOLD}" stroke-width="3.2"/>`;
   if (BTNS.includes(id)) o += `<circle class="wt" r="${ringed ? 49 : 50}" fill="none" stroke="${CREAM}" stroke-width="3" stroke-dasharray="14 12"/><circle class="okr" r="${ringed ? 60 : 50}" fill="none" stroke="#fff" stroke-width="6"/>`;
   if (id === 'gift') o += `<g class="aim"><path class="up" d="M0-60 13-44H-13Z"/><path class="dnw" d="M0 52 13 36H-13Z"/></g><text class="gn" y="-61"></text>`;
   return `<svg viewBox="-60 -60 120 120">${o}</svg>`;
@@ -119,18 +123,25 @@ const STEER_SVG = `<svg viewBox="-120 -44 240 88"><path d="M-100 8Q0 -18 100 8" 
 const KNOB_SVG = `<svg viewBox="-34 -34 68 68"><circle r="31" fill="${INK}" opacity=".4"/><circle r="27" fill="url(#cctR)" fill-opacity=".92"/><path d="M-20-14A25 25 0 0 1 20-14 28 18 0 0 0-20-14Z" fill="url(#cctS)"/><circle r="27" fill="none" stroke="url(#cctG)" stroke-width="2.4"/><path d="M-7-7-14 0-7 7M7-7 14 0 7 7" class="i" style="stroke-width:3.2"/></svg>`;
 
 // Offsets of each button from the bottom corner on the action side: [across, up, radius]. Drawn size is the radius.
-const PLACE = { drift: [72, 74, 53], boost: [185, 66, 46], gift: [154, 166, 42], ability: [54, 190, 44] };
+// With pedals, GAS sits in the corner and the thumb rolls off it: up to BOOST, up and in to DRIFT, flat to BRAKE.
+const PLACE = {
+  auto: { size: [296, 240], drift: [72, 74, 53], boost: [185, 66, 46], gift: [154, 166, 42], ability: [54, 190, 44] },
+  port: { size: [296, 312], gas: [64, 66, 55], brake: [162, 46, 36], drift: [160, 142, 47], boost: [56, 178, 44], gift: [130, 236, 39], ability: [46, 270, 40] },
+  land: { size: [296, 278], gas: [66, 66, 56], brake: [168, 46, 37], drift: [160, 142, 48], boost: [58, 180, 44], gift: [250, 156, 40], ability: [142, 238, 40] },
+};
+export const placeFor = (pedals, land) => PLACE[!pedals ? 'auto' : land ? 'land' : 'port'];
+const HOP = 600, LINGER = 160; // ms: a thumb that hops from GAS to GIFT or SKILL keeps the cart going
 
 export class Input {
   constructor(root = document.body) {
-    this.mode = 'off'; this.vibration = true; this.cfg = { touchLayout: 'slider', touchScale: 1, lefty: false, sens: 1 };
+    this.mode = 'off'; this.vibration = true; this.cfg = { touchLayout: 'slider', touchScale: 1, lefty: false, sens: 1, pedals: true };
     this.device = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     this._nav = []; this._pause = []; this._dev = []; this._off = [];
     this.keys = new Map(); this.ptr = new Map(); this.held = {}; this.tapped = {}; this.block = new Set();
     this.keySteer = 0; this.touchSteer = 0; this.last = 0; this.pad = null; this.padBtn = {}; this.padDir = null; this.padT = 0; this.padAt = 0; this.padSteer = 0; this.padDpad = 0;
     this.tilt = { fn: null, ask: false, seen: 0, angle: 0, zero: null, state: 'idle' };
     this.out = { steer: 0, gas: false, brake: false, drift: false, boost: false, gift: false, ability: false, aim: 0 };
-    this.aimDir = null; this.tapAim = 0; this.giftKind = null; this.padAim = 0; this.lastPress = null; this.nameT = 0;
+    this.gasT = -1e9; this.aimDir = null; this.tapAim = 0; this.giftKind = null; this.padAim = 0; this.lastPress = null; this.nameT = 0;
     this.shown = {}; this.arranging = false; this.drag = null; this.buzzEnd = 0; this.buzzPri = 0;
     this._build(root); this._listen(); this._layout(); this._show();
   }
@@ -156,6 +167,7 @@ export class Input {
     if (['slider', 'buttons', 'tilt'].includes(o.touchLayout)) c.touchLayout = o.touchLayout;
     if (isFinite(o.touchScale)) c.touchScale = clamp(+o.touchScale, 0.75, 1.35);
     if (o.lefty != null) c.lefty = !!o.lefty;
+    if (o.pedals != null) c.pedals = !!o.pedals;
     if (isFinite(o.sens)) c.sens = clamp(+o.sens, 0.5, 1.6);
     if (o.vibration != null) this.vibration = !!o.vibration;
     if (isFinite(o.touchAlpha)) this.el.style.setProperty('--a', clamp(+o.touchAlpha, 0.4, 1));
@@ -221,8 +233,14 @@ export class Input {
     }
     // Aim goes with the gift press: the thumb slide on touch, Up or Down held on keys, the stick on a pad.
     o.aim = !o.gift ? 0 : this.device === 'touch' ? this.tapAim : this.device === 'pad' && this.padAim ? this.padAim : (this._key('gas') ? 1 : 0) - (this._key('brake') ? 1 : 0);
-    // The cart drives itself on touch. BOOST doubles as the throttle for a rocket start.
-    if (this.device === 'touch') o.gas = o.boost;
+    if (this.device === 'touch') {
+      // With automatic gas BOOST doubles as the throttle for a rocket start.
+      if (!this.cfg.pedals) { o.gas = o.boost; o.brake = false; }
+      else {
+        let on = o.gas || o.drift || o.boost; if (on) this.gasT = now; else for (const p of this.ptr.values()) if (p.gas) on = true;
+        o.gas = !o.brake && (on || now - this.gasT < LINGER);
+      }
+    }
     return o;
   }
   _touchSteer(dt, now) {
@@ -374,9 +392,10 @@ export class Input {
   // Clamped on screen, and never closer than 8 px to a neighbour (or closer than it already was).
   _dragTo(x, y) {
     const { id, dx, dy } = this.drag, b = this.at[id], { w, h } = this.box; x = clamp(x + dx, b.r, w - b.r); y = clamp(y + dy, b.r, h - b.r);
-    for (const k of [...Object.keys(PLACE), 'pause']) { const q = this.at[k]; if (k === id || !q) continue; const d = Math.hypot(x - q.x, y - q.y); if (d < q.r + b.r + 8 && d < Math.hypot(b.x - q.x, b.y - q.y)) return; }
-    const o = w > h ? 'land' : 'port', pos = { ...this.cfg.touchPos }; pos[o] = { ...pos[o], [id]: [(this.cfg.lefty ? x : w - x) / w, y / h] }; this.cfg.touchPos = pos; this._layout();
+    for (const k of [...BTNS, 'pause']) { const q = this.at[k]; if (k === id || !q) continue; const d = Math.hypot(x - q.x, y - q.y); if (d < q.r + b.r + 8 && d < Math.hypot(b.x - q.x, b.y - q.y)) return; }
+    const o = this._own(), pos = { ...this.cfg.touchPos }; pos[o] = { ...pos[o], [id]: [(this.cfg.lefty ? x : w - x) / w, y / h] }; this.cfg.touchPos = pos; this._layout();
   }
+  _own() { return (this.cfg.pedals ? 'p' : '') + (this.box.w > this.box.h ? 'land' : 'port'); } // the name an own arrangement is kept under
   pulse(id) { for (const k in this.btn) this.btn[k].classList.toggle('pulse', k === id); }
 
   /* ---------- fingers ---------- */
@@ -389,6 +408,7 @@ export class Input {
     } else {
       // GIFT and SKILL belong to the finger that lands on them; DRIFT and BOOST can be slid between.
       const b = this._nearest(p);
+      if (this.cfg.pedals && (b === 'gift' || b === 'ability')) p.gas = p.t0 - this.gasT < HOP;
       if (b === 'gift') { p.kind = 'gift'; p.aim = 0; if (!AIMED.includes(this.giftKind)) { p.on = ['gift']; this.tapAim = 0; this.lastPress = 'gift'; } }
       else if (b === 'ability') { p.kind = 'skill'; p.on = ['ability']; this.lastPress = 'ability'; }
     }
@@ -400,6 +420,8 @@ export class Input {
     const { w, h } = this.box, u = this.cfg.lefty ? w - x : x;
     return u < w * (w > h ? 0.5 : 0.4) || (w <= h && y < h - this.clusterH);
   }
+  // How far outside a button a thumb is. GAS reaches into its corner of the screen.
+  _gap(id, p) { const b = this.at[id]; return Math.hypot(p.x - b.x, p.y - b.y) - b.r - (id === 'gas' && p.y > b.y && (this.cfg.lefty ? p.x < b.x : p.x > b.x) ? 60 : 0); }
   _hits(id, x, y, pad = 0) { const b = this.at[id]; return !!b && Math.hypot(x - b.x, y - b.y) <= b.r + pad; }
   _move(p) {
     p.far = Math.max(p.far, Math.hypot(p.x - p.x0, p.y - p.y0));
@@ -419,18 +441,19 @@ export class Input {
   _pick(p) {
     if (p.kind === 'turn') { const l = this.at.left, r = this.at.right; if (!l || p.y < l.y - l.r * 2.2) return []; return [p.x < (l.x + r.x) / 2 ? 'left' : 'right']; }
     let best = null, bd = 13; // forgive a thumb that lands just outside
-    for (const id of ['drift', 'boost']) {
-      const b = this.at[id], d = Math.hypot(p.x - b.x, p.y - b.y) - b.r - (p.on.length === 1 && p.on[0] === id ? 6 : 0);
+    for (const id of SLIDE) {
+      const b = this.at[id]; if (!b) continue; const d = this._gap(id, p) - (p.on.length === 1 && p.on[0] === id ? 6 : 0);
       if (d < bd) { bd = d; best = id; }
     }
-    if (!best) return [];
+    if (!best) return this.cfg.pedals && p.on.length ? (p.on.includes('brake') ? ['brake'] : ['gas']) : []; // a thumb that rolls off a button keeps its pedal
+    if (best === 'gas' || best === 'brake') return [best];
     // A thumb that slid from one of the two onto the seam holds both. A fresh press takes the nearer one.
     if (p.on.length && Math.hypot(p.x - p.x0, p.y - p.y0) > SEAM_SLIDE) { const o = this.at[best === 'drift' ? 'boost' : 'drift'], b = this.at[best]; if (Math.hypot(p.x - o.x, p.y - o.y) - o.r < 13 && Math.hypot(p.x - b.x, p.y - b.y) > b.r - 5) return ['drift', 'boost']; }
     return [best];
   }
   _nearest(p) {
     let best = null, bd = 13;
-    for (const id of BTNS) { const b = this.at[id], d = Math.hypot(p.x - b.x, p.y - b.y) - b.r; if (d < bd) { bd = d; best = id; } }
+    for (const id of BTNS) { if (!this.at[id]) continue; const d = this._gap(id, p); if (d < bd) { bd = d; best = id; } }
     return best;
   }
   // The arrow on GIFT while the thumb is down; game.js reads aimDir to draw the line on the road.
@@ -463,7 +486,7 @@ export class Input {
     const add = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; el.appendChild(d); return d; };
     this.probe = add('', ''); this.probe.style.cssText = 'visibility:hidden;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
     this.rail = add('steer', STEER_SVG); this.knob = add('steer', KNOB_SVG); this.btn = {};
-    for (const id of ['ability', 'gift', 'boost', 'drift', 'pause', 'left', 'right']) this.btn[id] = add(`b ${id}${id === 'left' || id === 'right' ? ' arrow' : ''}`, buttonSVG(id));
+    for (const id of ['ability', 'gift', 'boost', 'drift', 'brake', 'gas', 'pause', 'left', 'right']) this.btn[id] = add(`b ${id}${id === 'left' || id === 'right' ? ' arrow' : ''}`, buttonSVG(id));
     const q = (id, s) => this.btn[id].querySelector(s);
     this.ui = { drift: q('drift', 'circle.val'), needle: q('drift', '.nd'), boost: q('boost', '.val'), ability: q('ability', '.val'), gift: Object.fromEntries([...this.btn.gift.querySelectorAll('[data-g]')].map((g) => [g.dataset.g, g])), gn: q('gift', '.gn') };
     this.at = {}; this.box = { x: 0, y: 0, w: 1, h: 1 }; root.appendChild(el);
@@ -474,21 +497,23 @@ export class Input {
     const inset = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
     const long = Math.max(w, h), short = Math.min(w, h);
     let s = clamp(Math.min(long / 850, short / 390), 0.82, 1.45) * c.touchScale;
-    s = Math.min(s, ((w > h ? 0.56 : 0.74) * w) / 296, (h - inset.t - inset.b - 64) / 240);
-    this.scale = s; this.clusterH = 240 * s + inset.b; this.travel = (66 * clamp(s, 0.85, 1.3)) / c.sens;
+    const P = placeFor(c.pedals, w > h), [pw, ph] = P.size;
+    s = Math.min(s, ((w > h ? 0.56 : 0.74) * w) / pw, (h - inset.t - inset.b - 64) / ph);
+    this.scale = s; this.clusterH = ph * s + inset.b; this.travel = (66 * clamp(s, 0.85, 1.3)) / c.sens;
     const edge = (c.lefty ? inset.l : inset.r) + 4, other = (c.lefty ? inset.r : inset.l) + 4, base = Math.max(inset.b, 4);
     const put = (id, x, y, rad, box = 60) => { // box: half the viewBox; 44 units are drawn as the lacquer disc
       const drawn = rad / (id === 'drift' || id === 'boost' || id === 'ability' ? 56 : 44), R = box * drawn, st = this.btn[id].style;
       this.at[id] = { x, y, r: Math.max(28, rad) }; st.width = st.height = 2 * R + 'px'; st.transform = `translate(${(x - R).toFixed(1)}px,${(y - R).toFixed(1)}px)`;
     };
-    for (const id in PLACE) {
-      const [a, up, rad] = PLACE[id], r2 = Math.max(rad * s, 28), own = c.touchPos?.[w > h ? 'land' : 'port']?.[id], a2 = own ? clamp(own[0] * w, r2, w - r2) : a * s + edge;
+    for (const id of BTNS) {
+      this.btn[id].classList.toggle('hide', !P[id]); if (!P[id]) { delete this.at[id]; continue; }
+      const [a, up, rad] = P[id], r2 = Math.max(rad * s, 28), own = c.touchPos?.[this._own()]?.[id], a2 = own ? clamp(own[0] * w, r2, w - r2) : a * s + edge;
       put(id, c.lefty ? a2 : w - a2, own ? clamp(own[1] * h, r2, h - r2) : h - up * s - base, r2);
     }
     put('pause', w - inset.r - 36, inset.t + 36, 21);
     delete this.at.left; delete this.at.right;
     const far = (d) => (c.lefty ? w - other - d : other + d);
-    if (c.touchLayout === 'buttons') { const near = far(66 * s), away = far(184 * s); put('left', Math.min(near, away), h - 78 * s - base, 48 * s); put('right', Math.max(near, away), h - 78 * s - base, 48 * s); }
+    if (c.touchLayout === 'buttons') { const R = Math.min(48 * s, (w - other - edge - 204 * s) / 4 - 5), near = far(R + 8), away = far(3 * R + 18); put('left', Math.min(near, away), h - 78 * s - base, R); put('right', Math.max(near, away), h - 78 * s - base, R); }
     const land = w > h; this.rest = { x: far(land ? Math.max(150 * s, w * 0.17) : 0.2 * w), y: land ? h - 92 * s - base : h - 58 * s - base }; // portrait: in the corner beside BOOST, clear of the cart
     this.railW = 240 * (this.travel / 66) * c.sens ** 0.5; // the drawn rail stays readable at any sensitivity
     if (!land) this.railW = Math.min(this.railW, 0.4 * w); this.rail.style.width = this.railW + 'px'; this.rail.style.height = this.railW * 88 / 240 + 'px';

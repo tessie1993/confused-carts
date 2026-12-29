@@ -26,7 +26,7 @@ export const inkPlugin = { name: 'ink', setup(b) { b.onLoad({ filter: /\.ink$/ }
 export async function musicCode({ format = 'iife', minify = !dev } = {}) { const r = await build({ absWorkingDir: here, entryPoints: ['src/music/worker.js'], bundle: true, minify, format, target: 'es2021', write: false, legalComments: 'none' }); return r.outputFiles[0].text; }
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const music = await musicCode();
-  const r = await build({ entryPoints: ['src/entry.js'], bundle: true, minify: !dev, format: 'iife', target: 'es2021', write: false, legalComments: 'none', loader: { '.css': 'text' }, define: { __MUSIC_CODE__: JSON.stringify(music) }, plugins: [plug, inkPlugin] });
+  const r = await build({ entryPoints: ['src/entry.js'], bundle: true, minify: !dev, format: 'iife', target: 'es2021', write: false, legalComments: 'none', loader: { '.css': 'text', '.webp': 'dataurl' }, define: { __MUSIC_CODE__: JSON.stringify(music) }, plugins: [plug, inkPlugin] });
   let html = fs.readFileSync('src/index.html', 'utf8'); const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'); html = html.replace('/*JS*/', () => js);
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); console.log('built', out, (html.length / 1024).toFixed(0) + ' KB, music renderer', (music.length / 1024).toFixed(0) + ' KB');
 }

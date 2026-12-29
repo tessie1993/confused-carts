@@ -9,6 +9,8 @@ import loadCss from './loading.css';
 import * as LOAD from './loading.js';
 import { PrizeScreens } from './ui-prizes.js';
 import { fontCSS, fontsReady } from './fonts.js';
+import { placeFor } from './input.js';
+import { cardCSS } from './look/cards.js';
 import { C, icon, woodTexture, spiral } from './logo.js';
 import { ROSTER, GIFTS, MODES } from './roster.js';
 import { LAYOUTS } from './track.js';
@@ -61,7 +63,7 @@ const pct = (v) => Math.round(v * 100);
 const OPTS = {
   sound: [['master', 'Everything', 'sl', 0, 1, 0.05], ['music', 'Music', 'sl', 0, 1, 0.05], ['sfx', 'Effects', 'sl', 0, 1, 0.05]],
   picture: [['quality', 'Quality', 'seg', [['auto', 'Auto'], ['low', 'Low'], ['mid', 'Mid'], ['high', 'High']]], ['camDist', 'Camera distance', 'seg', [['near', 'Near'], ['normal', 'Normal'], ['far', 'Far']]], ['shake', 'Camera shake', 'sl', 0, 1, 0.1], ['textSize', 'Text size', 'seg', [[1, 'Normal'], [1.15, 'Large']]]],
-  controls: [['touchLayout', 'Touch steering', 'seg', [['slider', 'Slide'], ['buttons', 'Buttons'], ['tilt', 'Tilt']]], ['touchScale', 'Button size', 'sl', 0.75, 1.35, 0.05], ['arrange', 'Arrange buttons', 'act', 'Open'], ['tips', 'Show tips again', 'act', 'Reset'], ['sens', 'Steering speed', 'sl', 0.5, 1.6, 0.05], ['assist', 'Steering help', 'sl', 0, 1, 0.05], ['lefty', 'Left handed', 'tog'], ['vibration', 'Vibration', 'tog']],
+  controls: [['touchLayout', 'Touch steering', 'seg', [['slider', 'Slide'], ['buttons', 'Buttons'], ['tilt', 'Tilt']]], ['autoGas', 'Automatic gas', 'tog'], ['touchScale', 'Button size', 'sl', 0.75, 1.35, 0.05], ['arrange', 'Arrange buttons', 'act', 'Open'], ['tips', 'Show tips again', 'act', 'Reset'], ['sens', 'Steering speed', 'sl', 0.5, 1.6, 0.05], ['assist', 'Steering help', 'sl', 0, 1, 0.05], ['lefty', 'Left handed', 'tog'], ['vibration', 'Vibration', 'tog']],
 };
 
 let once = false; // styles go in one time
@@ -69,7 +71,7 @@ function setup() {
   if (once) return; once = true;
   const unit = (s) => s.replace(/font(-size)?:([^;{}]*?)(?<![\w.])(\d*\.?\d+)u\b/g, (m, a, b, n) => (+n <= 14 ? `font${a || ''}:${b}max(11px, calc(${n} * var(--u) * var(--ts, 1)))` : m)).replace(/(^|[^\w#.-])(-?\d*\.?\d+)u\b/g, '$1calc($2 * var(--u))');
   const s = document.createElement('style'); s.id = 'cc-css';
-  s.textContent = fontCSS + `.cc{--tx-wood:${woodTexture()}}` + unit(css + skin + prizeCss + roadCss + loadCss); document.head.appendChild(s);
+  s.textContent = fontCSS + `.cc{--tx-wood:${woodTexture()}}` + unit(css + skin + prizeCss + roadCss + loadCss) + cardCSS; document.head.appendChild(s);
 }
 
 export class UI {
@@ -89,7 +91,8 @@ export class UI {
   }
   /** A finished picture: every place that shows it fills in. */
   picture(name, url) { this.el.style.setProperty('--p-' + name.replace(':', '-'), `url(${url})`); this._gotPicture(name); for (const e of this.el.querySelectorAll(`[data-pic="${name}"]`)) e.classList.remove('wait'); }
-  // What the open screen shows is photographed first; until then a wheel turns in its place. Roads and skies: see ui-roads.js.
+  // What the open screen shows is photographed first; until then a wheel turns in its place.
+  // One that never comes does not hold up the rest.
   _need() {
     const list = [];
     for (const e of this.scr.querySelectorAll('[style*="var(--p-"]')) { const m = /var\(--p-(face|menu|gift|skill|mode|bump|cup|cart|bust|star|sky)-([\w-]+)[),]/.exec(e.getAttribute('style')), n = m && m[1] + ':' + m[2]; if (!n || this.have?.has(n)) continue; e.dataset.pic = n; e.classList.add('wait'); list.push(n); }
@@ -97,7 +100,7 @@ export class UI {
     if (this.scr.querySelector('.star')) for (const n of ['star:off', 'star:on']) if (!this.have?.has(n)) list.unshift(n);
     list.sort((a, b) => /^(star|sky)/.test(b) - /^(star|sky)/.test(a));
     this.wanted = list; if (this.pumping) return;
-    const next = () => { let n; while ((n = this.wanted.shift()) && this.have?.has(n)); this.pumping = !!n; if (n) setTimeout(async () => { try { await this.api.want?.(n); } catch (e) { console.warn('picture', n, e); } next(); }, 30); };
+    const next = () => { let n; while ((n = this.wanted.shift()) && this.have?.has(n)); this.pumping = !!n; if (n) setTimeout(async () => { try { await Promise.race([this.api.want?.(n), new Promise((r) => setTimeout(r, 4000))]); } catch (e) { console.warn('picture', n, e); } next(); }, 30); };
     next();
   }
   // Again when a connection turns up later.
@@ -142,7 +145,7 @@ export class UI {
   _clear(name = this.screen) { if (name === 'garage') return this.por ? { x: 0, y: this.H * 0.04, w: this.W, h: this.H * 0.32 } : { x: 0, y: 0, w: this.W - 420 * this.u, h: this.H }; return this.top ? { x: this.W * 0.06, y: this.H * 0.24, w: this.W * 0.88, h: this.H * 0.22 } : this.por ? { x: 0, y: 0, w: this.W, h: this.H * 0.47 } : { x: 0, y: 0, w: this.W - 386 * this.u, h: this.H }; }
   render(fresh) {
     if (!this.screen) return; const key = fresh ? this.mem[this.screen] : this.foc && this._key(this.foc); this.el.classList.add('menu'); this.scr.innerHTML = this['s_' + this.screen](); this.foc = null;
-    const all = this._all(), pick = (key && all.find((e) => this._key(e) === key)) || this.scr.querySelector('[data-first]') || this.scr.querySelector('.bd [data-f]') || all[0]; if (pick) this._focus(pick, true); if (fresh) this._enter(); if (this.screen === 'board') this._online(); if (this.screen === 'road') this._drawRoads(); this._need(); this._fit();
+    const all = this._all(), pick = (key && all.find((e) => this._key(e) === key)) || this.scr.querySelector('[data-first]') || this.scr.querySelector('.bd [data-f]') || all[0]; if (pick) this._focus(pick, true); if (fresh) this._enter(); if (this.screen === 'board') this._online(); this._need(); this._fit();
   }
   _enter() {
     if (calm() || !this.scr.firstElementChild?.animate) return; const q = (s) => [...this.scr.querySelectorAll(s)], A = (els, from, ms, gap = 0, ease = 'cubic-bezier(.2,1,.3,1)', d = 0) => els.forEach((e, i) => e.animate([from, {}], { duration: ms, delay: d + i * gap, easing: ease, fill: 'backwards' }));
@@ -491,7 +494,7 @@ export class UI {
   // The carts look for the road while the game is built. See loading.js.
   s_loading() {
     const d = this.data || {}, L = d.track && roadOf(d.track), st = d.stage, S = this.api.store; if (d.n == null) { d.n = this.loads = (this.loads ?? Math.floor(Math.random() * 1e4)) + 1; d.k ??= 0.04; }
-    const races = S?.races ?? 9, n = races < 4 ? races + (d.boot ? 0 : 1) + (d.more || 0) : d.n + (d.more || 0), cards = LOAD.tips({ n, races, mode: d.mode, road: d.track, teach: st && !d.more && CAMPAIGN.TEACH[st.teaches], char: d.char, tap: this.el.classList.contains('touch') });
+    const races = S?.races ?? 9, n = races < 4 ? races + (d.boot ? 0 : 1) + (d.more || 0) : d.n + (d.more || 0), cards = LOAD.tips({ n, races, mode: d.mode, road: d.track, teach: st && !d.more && CAMPAIGN.TEACH[st.teaches], char: d.char, tap: this.el.classList.contains('touch'), self: !!this.opt.autoGas });
     const sub = st && d.char !== 'crane' && d.n % 3 === 0 ? `Today the part of Aiko is driven by ${cartOf(d.char).name}. Nobody will mention it.` : L?.blurb && d.n % 4 ? L.blurb : ['', 'A sign: ', 'The map: '][d.n % 3] + sign(['narrator', 'sign', 'map'][d.n % 3], d.n);
     return `<div class="scr load" style="--k:${d.k}">${LOAD.html({ title: L ? L.name : 'Getting the carts lost', jp: L ? L.jp : '支度中', sub, n: d.n, char: d.char, print: d.print, cards, has: (p) => !!this.el.style.getPropertyValue('--p-' + p.replace(':', '-')), esc })}</div>`;
   }
@@ -524,8 +527,8 @@ export class UI {
   setTrack({ points, lanes = [], start = 0, name, jp }) { this.pts = points; this.lanes = lanes; this.trk = { start, name, jp }; this._mapDraw(); }
   // Keeps the bottom gauges clear of the touch buttons, which can be resized and swapped.
   _console() {
-    if (!this.H) return; const o = this.opt, W = this.W, H = this.H, sc = o.touchScale || 1; let s = clamp(Math.min(Math.max(W, H) / 850, Math.min(W, H) / 390), 0.82, 1.45) * sc; s = Math.min(s, ((W > H ? 0.56 : 0.74) * W) / 296, (H - 64) / 226);
-    const clear = W / 2 - (290 * s + 10), need = 122 * this.u, sh = this.por ? 0 : Math.min(0, clear - need) * (o.lefty ? -1 : 1); this.el.classList.toggle('lefty', !!o.lefty); this.el.style.setProperty('--cx', (this.touchHud ? sh : 0).toFixed(1) + 'px'); this.el.style.setProperty('--py', (226 * s + 130).toFixed(0) + 'px');
+    if (!this.H) return; const o = this.opt, W = this.W, H = this.H, sc = o.touchScale || 1; let s = clamp(Math.min(Math.max(W, H) / 850, Math.min(W, H) / 390), 0.82, 1.45) * sc; const [pw, ph] = placeFor(!o.autoGas, W > H).size, top = ph - 14; s = Math.min(s, ((W > H ? 0.56 : 0.74) * W) / pw, (H - 64) / top);
+    const clear = W / 2 - (290 * s + 10), need = 122 * this.u, sh = this.por ? 0 : Math.min(0, clear - need) * (o.lefty ? -1 : 1); this.el.classList.toggle('lefty', !!o.lefty); this.el.style.setProperty('--cx', (this.touchHud ? sh : 0).toFixed(1) + 'px'); this.el.style.setProperty('--py', (top * s + 130).toFixed(0) + 'px');
   }
   _mapDraw() {
     if (!this.pts || !this.H) return; const u = this.u, w = 122 * u, h = 92 * u, dpr = Math.min(2, devicePixelRatio || 1), P = this.pts, xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), k = Math.min((w - 20 * u) / (x1 - x0 || 1), (h - 20 * u) / (z1 - z0 || 1));

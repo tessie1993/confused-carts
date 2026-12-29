@@ -21,7 +21,7 @@ const cleanName = (v) => (typeof v === 'string' ? [...v.replace(/[\p{C}<>]/gu, '
 const OPTIONS = {
   master: [0.8, num(0, 1)], music: [0.7, num(0, 1)], sfx: [0.9, num(0, 1)],
   quality: ['auto', one('auto', 'low', 'mid', 'high')],
-  touchLayout: ['slider', one('slider', 'buttons', 'tilt')], touchScale: [1, num(0.75, 1.35)], lefty: [false, flag], sens: [1, num(0.5, 1.6)],
+  touchLayout: ['slider', one('slider', 'buttons', 'tilt')], touchScale: [1, num(0.75, 1.35)], lefty: [false, flag], autoGas: [false, flag], sens: [1, num(0.5, 1.6)],
   assist: [() => (isTouch() ? 0.75 : 0.6), num(0, 1)], camDist: ['normal', one('near', 'normal', 'far')], shake: [0.8, num(0, 1)], vibration: [true, flag], name: [() => NAMES[Math.floor(Math.random() * NAMES.length)], (v) => cleanName(v) || undefined],
   textSize: [1, one(1, 1.15)], touchAlpha: [1, num(0.4, 1)], touchPos: [() => ({}), (v) => cleanPos(v)],
   title: ['', (v) => (v === '' || TITLES.some((t) => t.id === v) || PRIZES.some((p) => p.kind === 'title' && p.id === v) ? v : undefined)],
@@ -30,7 +30,7 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // Moved touch buttons, per orientation: {land|port: {button: [across from the action side, down]}} as screen fractions.
 function cleanPos(v) {
   if (!v || typeof v !== 'object') return undefined; const out = {};
-  for (const o of ['land', 'port']) for (const id of ['drift', 'boost', 'gift', 'ability', 'brake']) { const p = v[o]?.[id]; if (Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'number' && n >= 0 && n <= 1)) (out[o] ||= {})[id] = [p[0], p[1]]; }
+  for (const o of ['land', 'port', 'pland', 'pport']) for (const id of ['gas', 'brake', 'drift', 'boost', 'gift', 'ability']) { const p = v[o]?.[id]; if (Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === 'number' && n >= 0 && n <= 1)) (out[o] ||= {})[id] = [p[0], p[1]]; }
   return out;
 }
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

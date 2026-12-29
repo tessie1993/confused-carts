@@ -92,12 +92,10 @@
 .po::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--rim);z-index:-2}
 .po::after{content:'';position:absolute;inset:2.4u;border-radius:15.6u;z-index:-1;background:radial-gradient(ellipse at 50% 30%,rgba(255,190,140,.7),rgba(255,140,120,0) 62%),linear-gradient(180deg,#6a63b0,#4a3a86 46%,#241c50);box-shadow:inset 0 2u 0 rgba(255,255,255,.34)}
 .po .art{overflow:visible;box-shadow:none}.po:not(.sel) .art{filter:none}
-.po .dio{position:absolute;inset:-4u -6u -12u;width:auto;height:auto;filter:drop-shadow(0 9u 8u rgba(18,4,34,.5));transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
-.po .dio.mir{scale:-1 1}
 .po .ct{display:none}
 .po .cap{margin:0 8u 9u;padding:8u 10u;border-radius:11u;background:var(--paper);color:var(--ink);box-shadow:0 1.5u 0 rgba(255,255,255,.7) inset,0 2u 5u rgba(24,4,30,.4);min-height:70u;position:relative}
 .po.sel{transform:translateY(-4u);box-shadow:0 0 0 3u #fff3cf,0 0 26u 5u rgba(255,196,84,.7),var(--low)}
-.po.sel::after{background:radial-gradient(ellipse at 50% 30%,rgba(255,226,170,.85),rgba(255,150,110,0) 62%),linear-gradient(180deg,#f0654a,#c42f27 46%,#6a1226)}.po.sel .dio{transform:scale(1.06)}
+.po.sel::after{background:radial-gradient(ellipse at 50% 30%,rgba(255,226,170,.85),rgba(255,150,110,0) 62%),linear-gradient(180deg,#f0654a,#c42f27 46%,#6a1226)}
 .po .seal{border-radius:50%;width:34u;height:34u}
 .sky button{border-radius:11u;height:52u;box-shadow:0 0 0 1.8u #c98a2a,0 4u 8u rgba(18,8,34,.45);background:#3a2d66}
 .sky .p3{position:absolute;inset:0;background-size:cover}
@@ -254,7 +252,7 @@
 .hud:not(.touch-hud) .kk{left:-40u}
 /* upright: the roads lie on their side, model left and words right */
 .por .posters{flex-direction:column;gap:10u}.por .po{flex:1 1 0;flex-direction:row;align-items:stretch;max-width:none;margin:0;min-height:0}.por .po.sel{transform:none}
-.por .po .art{flex:0 0 128u}.por .po .dio{inset:-5u -8u -5u 2u}.por .po .cap{flex:1;min-height:0;margin:11u 11u 11u 10u;display:flex;flex-direction:column;justify-content:center;padding:8u 13u}.por .po .cap .D{font-size:17u}.por .po .cap p{font-size:12u}.por .po .seal{left:5u;top:5u}
+.por .po .art{flex:0 0 128u}.por .po .cap{flex:1;min-height:0;margin:11u 11u 11u 10u;display:flex;flex-direction:column;justify-content:center;padding:8u 13u}.por .po .cap .D{font-size:17u}.por .po .cap p{font-size:12u}.por .po .seal{left:5u;top:5u}
 .por .road .bd{gap:16u}
 /* a soft dark behind the header of the cart and the garage, so it reads over the bright stand */
 .cart::before,.garage::before{content:'';position:absolute;left:0;top:0;width:520u;max-width:100%;height:112u;background:radial-gradient(100% 100% at 0 0,rgba(18,8,34,.92),rgba(18,8,34,.78) 52%,rgba(18,8,34,0));pointer-events:none;z-index:1}

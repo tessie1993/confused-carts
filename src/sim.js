@@ -157,12 +157,13 @@ export class Sim {
     for (const b of this.bosses) b.band -= this.slack * (0.5 + 0.7 * clamp((b.d - hd) / 30, 0, 1));
   }
 
+  // Gas in the last moment before GO gives a rocket start, a little too early a stall. Held from well before it is a plain start.
   launch(r) {
     if (r.kind === 'remote') return;
     if (r.gasAt != null && r.in.gas) {
       const early = -r.gasAt;
       if (early <= ROCKET_WINDOW) { this.turbo(r, 1.5, 'rocket'); r.v = 40; this.emit('rocketstart', r, {}); }
-      else { r.stall = 0.75; this.emit('stall', r, {}); }
+      else if (early < 1.2) { r.stall = 0.75; this.emit('stall', r, {}); }
     }
   }
   // strong: the pay of a skill, faster than any other turbo

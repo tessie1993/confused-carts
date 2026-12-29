@@ -585,6 +585,8 @@
 /* the name and gap, and the order list: a soft dark plate, heavy letters */
 .h-gap,.h-or div{font-family:Dela,sans-serif;color:#fff1c9;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 45%),rgba(38,28,82,.8);box-shadow:0 0 0 1.2u rgba(240,187,85,.75),0 3u 7u rgba(18,8,34,.3);border-radius:14u;text-shadow:0 1u 1u #141528;-webkit-text-stroke:0}
 .h-gap{font-size:15u;padding:3u 11u 3u 4u}
+/* left handed and lying down the buttons are on the left, so the hints go to the right and the gap beside the place */
+.cc.lefty:not(.por) .touch-hud .h-gap{left:calc(var(--sl) + 236u);top:calc(var(--st) + 20u)}.cc.lefty:not(.por) .touch-hud .h-coach.h-coach{left:auto;right:calc(var(--sr) + 4u);text-align:right}.cc.lefty:not(.por) .touch-hud .h-voice.h-voice{left:auto;right:calc(var(--sr) + 4u)}
 .por .h-gap{top:calc(var(--st) + 104u)}
 .h-or div{font-size:10.5u;height:18u;margin:0;padding:0 9u 0 1u;transition:none}
 .h-or .me{color:var(--gold)}
